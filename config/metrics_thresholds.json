@@ -1,0 +1,8 @@
+{
+    "logorrhea": {
+        "interruptions_weight": 0.4,
+        "response_length_weight": 0.6,
+        "max_value_avg_response_length": 80,
+        "min_value_avg_response_length": 0
+    }
+}
