@@ -1,0 +1,101 @@
+logorrea_schema = {
+            'weights': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['interruptions_weight', 'response_length_weight']
+                },
+                'valuesrules': {'type': 'float', 'min': 0, 'max': 1 },
+                'required': True,
+                'check_with': lambda field, value, error: sum(value.values()) == 1 or error(field, 'Weights must sum to 1')
+            },
+            'thresholds': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['min_value_avg_response_length', 'max_value_avg_response_length']
+                },
+                'valuesrules': {'type': 'integer', 'min': 0 },
+                'required': True,
+                'check_with': lambda field, value, error: value['min_value_avg_response_length'] < value['max_value_avg_response_length'] 
+                or error(field, 'Threshold min_value_avg_response_length must be less than max_value_avg_response_length')
+            }
+        }
+
+slowed_thinking_schema = {
+            'weights': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['pause_time_weight', 'response_time_weight']
+                },
+                'valuesrules': {'type': 'float', 'min': 0, 'max': 1},
+                'required': True,
+                'check_with': lambda field, value, error: sum(value.values()) == 1 or error(field, 'Weights must sum to 1')
+            },
+            'thresholds': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['min_value_response_time', 'max_value_response_time']
+                },
+                'valuesrules': {'type': 'integer', 'min': 0},
+                'required': True,
+                'check_with': lambda field, value, error: value['min_value_response_time'] < value['max_value_response_time'] 
+                or error(field, 'Threshold min_value_response_time must be less than max_value_response_time')
+            }
+        }
+
+perseverance_schema = {
+            'weights': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': []
+                },
+            },
+            'thresholds': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['similarity_threshold']
+                },
+                'valuesrules': {'type': 'float', 'min': 0, 'max': 1},
+                'required': True
+            }
+        }
+
+pressure_to_speech_schema = {
+            'weights': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': []
+                }
+            },
+            'thresholds': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['min_num_per_min', 'max_num_per_min']
+                },
+                'valuesrules': {'type': 'integer', 'min': 0},
+                'required': True,
+                'check_with': lambda field, value, error: value['min_num_per_min'] < value['max_num_per_min'] 
+                or error(field, 'Threshold min_num_per_min must be less than max_num_per_min')
+            }
+        }
+
+loss_of_thought_schema = {
+            'weights': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': []
+                }
+            },
+            'thresholds': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['pause_threshold','min_num_pause', 'max_num_pause']
+                },
+                'valuesrules': {'min': 0},
+                'required': True,
+                'check_with': lambda field, value, error: value['min_num_pause'] < value['max_num_pause'] 
+                or error(field, 'Threshold min_num_per_min must be less than max_num_per_min')
+            }
+        }
+
+rumination_schema = perseverance_schema
+narrow_thinking_schema = perseverance_schema

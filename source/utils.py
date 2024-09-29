@@ -58,3 +58,49 @@ def avg_response_length(segments, speaker):
     average_response_length = total_words / patient_responses
 
     return average_response_length / 10
+
+def response_time(segments, speaker_1, speaker_2):
+   
+  speaker1_responses = []
+  speaker2_questions = []
+  total_response_time = 0
+
+  for i in range(len(segments) - 1):
+      current_segment = segments[i]
+      next_segment = segments[i+1]
+
+      if current_segment['speaker'] == speaker_1:
+          speaker2_questions.append(current_segment['text'])
+          
+          if next_segment['speaker'] == speaker_2:
+              response_time = next_segment['start'] - current_segment['end']
+              if response_time < 0:
+                  response_time = 0
+              speaker1_responses.append(response_time)
+              total_response_time += response_time
+
+  average_response_time = sum(speaker1_responses) / len(speaker1_responses)
+
+  return average_response_time
+
+def pause_time_between_words(segments, speaker):
+
+    last_end_time_speaker1 = None
+    total_pause_time_speaker1 = 0
+
+    for segment in segments:
+        speaker = segment['speaker']
+        
+        if speaker == speaker:
+            for word in segment['words']:
+                start_time = word['start']
+                end_time = word['end']
+
+                if last_end_time_speaker1 is not None:
+                    pause_time = start_time - last_end_time_speaker1
+                    if pause_time > 0:
+                        total_pause_time_speaker1 += pause_time
+                
+                last_end_time_speaker1 = end_time
+    
+    return total_pause_time_speaker1
