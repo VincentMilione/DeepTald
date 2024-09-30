@@ -84,7 +84,5 @@ if __name__ == "__main__":
         for speaker, start, end, text in transcription_feed:
             file.write(f"{speaker} {start} {end}\n")
             file.write(f"{text.strip()}\n")
-    send_ntfy_message("Go ahead")
   except Exception as e:
     print(e)
-    send_ntfy_message("qualcosa è andata male!!")
