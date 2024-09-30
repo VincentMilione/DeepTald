@@ -1,17 +1,19 @@
+from os.path import isfile
+from torch.cuda import is_available
+from pathlib import Path
 from itertools import groupby
 import whisper
-import diarization as dz
 from pyannote.audio import Audio
+from pyannote.audio import Pipeline
 from pyannote.core import Segment, Annotation
-from pydub import AudioSegment
-import numpy as np
-import json
-from vad import VAD, VAD_Silero
+from datetime import timedelta
 
-audio = Audio()
 num_speakers = 2 #@param {type:"integer"}
+language = 'any' #@param ['any', 'English']
 model_size = 'medium' #@param ['tiny', 'base', 'small', 'medium', 'large']
 model_name = model_size
+if language == 'English' and model_size != 'large':
+  model_name += '.en'
 
 def _get_closest_segment(diary:Annotation, target_segment:Segment):
     closest_segment = None
@@ -36,14 +38,24 @@ def _assign_speaker(diary:Annotation, segment:Segment):
   return speaker if speaker is not None else _get_closest_segment(diary, segment)
 
 def transcribe_audio(path):
-  model = whisper.load_model(model_size, device = 'cpu')
-  
-  #eseguo la diarization con la pipeline realizzata e la trascrizione con whisper
-  duration, embeddings, vad_timestamps, diary = dz.diarize(path, vad_model=VAD_Silero())
-  result = model.transcribe(path, word_timestamps = 'true', language="it")
+  if not (isfile(path) and Path(path).suffix == ".wav"): raise Exception("Given path does not lead to a wav audio file!")
+  device = "cuda" if is_available() else "cpu"
 
-  #combinazione diarization e trascrizione (vengono ricostruiti i segmenti per matchare speaker - segmento)
-  result["segments"] =  [
+  model = whisper.load_model(model_size, device = device)
+  pipeline = Pipeline.from_pretrained("pyannote/speaker-diarization",use_auth_token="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")
+
+  #Eseguo la pipeline per la diarization
+  diary:Annotation = pipeline(path, num_speakers=2)
+  
+  #Mappa gli speaker
+  first_speaker = next(diary.itertracks(yield_label=True))[-1]
+  label_mapping = {"SPEAKER_00" : "CLINICIAN", "SPEAKER_01" : "PATIENT"} if first_speaker == "SPEAKER_00" else \
+                  {"SPEAKER_00" : "PATIENT", "SPEAKER_01" : "CLINICIAN"}
+  diary = diary.rename_labels(label_mapping)
+
+  #effettua il transcribing su tutte il file audio e combinalo con le informazioni di diarization
+  result = model.transcribe(path, word_timestamps = 'true', language = "it")
+  segments = [
     {**segment_data, 
      "speaker": _assign_speaker(diary, Segment(segment_data["start"], segment_data["end"])), 
      "words": [{**word, "speaker":  _assign_speaker(diary, Segment(word["start"], word["end"]))} 
@@ -52,24 +64,15 @@ def transcribe_audio(path):
     for segment_data in result["segments"]
   ]
 
-  return result["segments"]
+  return segments
 
-######## TEST ############
+####### TEST WITH MAIN #######
 
-from datetime import timedelta
 import json
-import subprocess
-
-def send_ntfy_message(message):
-    url = "http://192.168.1.9/Dev"  # Replace with your actual ntfy server URL and topic
-    curl_command = [
-        "curl", "-d", message, url
-    ]
-    subprocess.run(curl_command)
 
 if __name__ == "__main__":
   try:
-    transcription,duration,result,word_count,n_words_doctor,n_words_patient=transcribe_audio("./AudioTest/DeFilippisTagliato_WNoise_Test.wav")
+    transcription,duration,result,word_count,n_words_doctor,n_words_patient = transcribe_audio("./AudioTest/DeFilippisTagliato_WNoise_Test.wav")
     
     with open('results/result.json', 'w') as fp:
       json.dump(transcription, fp)
