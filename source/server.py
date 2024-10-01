@@ -12,8 +12,16 @@ app = Flask(__name__, template_folder="../templates")
 env = dotenv_values()
 strategies = {}
 
-@app.route("/strategies", methods = ["GET"])
-def initialize(): return jsonify(strategies)
+@app.route("/strategies_config", methods = ["GET"])
+def initialize(): 
+    strategies_schemas = {}
+    for name, instance in strategies.items():
+        dict_obj:dict = instance.__dict__
+        dict_obj.pop('schema')
+
+        strategies_schemas[name] = dict_obj
+    
+    return jsonify(strategies_schemas)
 
 @app.route("/upload", methods=["POST"])
 def upload_file():
@@ -135,8 +143,6 @@ if __name__ == "__main__":
     for x in Strategy.__subclasses__():
         weights, thresholds = metrics_options[underscore(x.__name__)].values()
         instance = x(**weights, **thresholds)
-        dict_obj = instance.__dict__
-        dict_obj.pop("schema")
 
         strategies[underscore(x.__name__)] = instance
 
