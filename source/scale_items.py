@@ -429,5 +429,5 @@ class Rumination(Strategy):
 
         return score, dict_of(counter_question, counter, topics_dict, sentiment_dict)
 
-class Tangentiality(Strategy):
-    pass
+#class Tangentiality(Strategy):
+#   pass
