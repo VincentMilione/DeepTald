@@ -58,7 +58,8 @@ class Logorrhea(Strategy):
         min_value_avg_response_length, max_value_avg_response_length = self.thresholds.values()
 
         normalize_interruption_score, question_count, interruption_count = counter_interruption(segments, speaker_1, speaker_2)
-        speaking_time_patient = calculate_speaking_time(segments, speaker_2)   
+        speaking_time_patient = calculate_speaking_time(segments, speaker_2)
+        speaking_time_doctor = calculate_speaking_time(segments, speaker_1)   
         avg_respons_length = avg_response_length(segments, speaker_2)
 
         normalize_avg_respons_length = (avg_respons_length - min_value_avg_response_length) / (max_value_avg_response_length - min_value_avg_response_length)
@@ -67,7 +68,7 @@ class Logorrhea(Strategy):
         intermediate_score = final_score * 4
         final_score = 4 if intermediate_score > 4 else round(intermediate_score)
 
-        return final_score, dict_of(question_count, interruption_count, avg_respons_length, speaking_time_patient)
+        return final_score, dict_of(question_count, interruption_count, avg_respons_length, speaking_time_patient, speaking_time_doctor)
 
 class SlowedThinking(Strategy):
     def __init__(self, pause_time_weight:float, response_time_weight:float, 
@@ -84,6 +85,7 @@ class SlowedThinking(Strategy):
         pause_between_words = pause_time_between_words(segments, speaker_2)
         time_response = response_time(segments, speaker_1, speaker_2)
         speaking_time_patient = calculate_speaking_time(segments, speaker_2)
+        speaking_time_doctor = calculate_speaking_time(segments, speaker_2)
 
 
         #Percentuale di pause nei segmenti di parlato rispetto al discorso totale del paziente
@@ -94,7 +96,7 @@ class SlowedThinking(Strategy):
         intermediate_score = final_score * 4
         score = 4 if intermediate_score > 4 else round(intermediate_score)
 
-        return score, dict_of(question_count, pause_between_words, time_response, speaking_time_patient)
+        return score, dict_of(question_count, pause_between_words, time_response, speaking_time_patient, speaking_time_doctor)
 
 class LossOfThought(Strategy):
     def __init__(self, pause_threshold:float, min_num_pause:int, max_num_pause:int) -> None:
