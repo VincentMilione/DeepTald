@@ -1,0 +1,1126 @@
+[
+    {
+        "text": " Allora, cosa volevi fare da grande quando eri giovane?",
+        "words": [
+            {
+                "word": " Allora,",
+                "start": 3.08,
+                "end": 3.74,
+                "probability": 0.7169065326452255,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " cosa",
+                "start": 4.1,
+                "end": 4.36,
+                "probability": 0.9426571726799011,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " volevi",
+                "start": 4.36,
+                "end": 4.72,
+                "probability": 0.9373316168785095,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " fare",
+                "start": 4.72,
+                "end": 5.02,
+                "probability": 0.9936795234680176,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " da",
+                "start": 5.02,
+                "end": 5.26,
+                "probability": 0.9710647463798523,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " grande",
+                "start": 5.26,
+                "end": 5.6,
+                "probability": 0.9934934973716736,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " quando",
+                "start": 5.6,
+                "end": 5.88,
+                "probability": 0.8369032740592957,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " eri",
+                "start": 5.88,
+                "end": 6.08,
+                "probability": 0.9927034080028534,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " giovane?",
+                "start": 6.08,
+                "end": 7.02,
+                "probability": 0.9996224045753479,
+                "speaker": "CLINICIAN"
+            }
+        ],
+        "speaker": "CLINICIAN",
+        "start": 3.08,
+        "end": 7.02
+    },
+    {
+        "text": " Volevo fare il militare.",
+        "words": [
+            {
+                "word": " Volevo",
+                "start": 7.72,
+                "end": 8.02,
+                "probability": 0.9640468955039978,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " fare",
+                "start": 8.02,
+                "end": 8.3,
+                "probability": 0.9820395112037659,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " il",
+                "start": 8.3,
+                "end": 8.48,
+                "probability": 0.956520140171051,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " militare.",
+                "start": 8.48,
+                "end": 9.28,
+                "probability": 0.9618498682975769,
+                "speaker": "PATIENT"
+            }
+        ],
+        "speaker": "PATIENT",
+        "start": 7.72,
+        "end": 9.28
+    },
+    {
+        "text": " E per quanto tempo hai desiderato di fare il militare?",
+        "words": [
+            {
+                "word": " E",
+                "start": 10.7,
+                "end": 11.02,
+                "probability": 0.8685682415962219,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " per",
+                "start": 11.02,
+                "end": 11.14,
+                "probability": 0.9899647831916809,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " quanto",
+                "start": 11.14,
+                "end": 11.32,
+                "probability": 0.9941713213920593,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " tempo",
+                "start": 11.32,
+                "end": 11.64,
+                "probability": 0.9978634715080261,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " hai",
+                "start": 11.64,
+                "end": 11.78,
+                "probability": 0.9935977458953857,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " desiderato",
+                "start": 11.78,
+                "end": 12.26,
+                "probability": 0.9956530729929606,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " di",
+                "start": 12.26,
+                "end": 12.42,
+                "probability": 0.9238230586051941,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " fare",
+                "start": 12.42,
+                "end": 12.52,
+                "probability": 0.9903253316879272,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " il",
+                "start": 12.52,
+                "end": 12.76,
+                "probability": 0.9947224855422974,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " militare?",
+                "start": 12.76,
+                "end": 13.24,
+                "probability": 0.9982307851314545,
+                "speaker": "CLINICIAN"
+            }
+        ],
+        "speaker": "CLINICIAN",
+        "start": 10.7,
+        "end": 13.24
+    },
+    {
+        "text": " Fino a che non ho fatto le scuole medie.",
+        "words": [
+            {
+                "word": " Fino",
+                "start": 14.24,
+                "end": 14.6,
+                "probability": 0.8095996379852295,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " a",
+                "start": 14.6,
+                "end": 14.74,
+                "probability": 0.9303684830665588,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " che",
+                "start": 14.74,
+                "end": 14.96,
+                "probability": 0.9786955714225769,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " non",
+                "start": 14.96,
+                "end": 15.78,
+                "probability": 0.9661258459091187,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " ho",
+                "start": 15.78,
+                "end": 16.56,
+                "probability": 0.9538224339485168,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " fatto",
+                "start": 16.56,
+                "end": 17.3,
+                "probability": 0.9693976640701294,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " le",
+                "start": 17.3,
+                "end": 19.68,
+                "probability": 0.8018155694007874,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " scuole",
+                "start": 19.68,
+                "end": 19.96,
+                "probability": 0.9675087332725525,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " medie.",
+                "start": 19.96,
+                "end": 20.68,
+                "probability": 0.9866599142551422,
+                "speaker": "PATIENT"
+            }
+        ],
+        "speaker": "PATIENT",
+        "start": 14.24,
+        "end": 20.68
+    },
+    {
+        "text": " Ok, e adesso ti piacerebbe ancora farlo?",
+        "words": [
+            {
+                "word": " Ok,",
+                "start": 21.56,
+                "end": 22.22,
+                "probability": 0.884090781211853,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " e",
+                "start": 22.5,
+                "end": 22.64,
+                "probability": 0.9649850130081177,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " adesso",
+                "start": 22.64,
+                "end": 22.92,
+                "probability": 0.9944033622741699,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " ti",
+                "start": 22.92,
+                "end": 23.1,
+                "probability": 0.8526031374931335,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " piacerebbe",
+                "start": 23.1,
+                "end": 23.46,
+                "probability": 0.9928817451000214,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " ancora",
+                "start": 23.46,
+                "end": 23.84,
+                "probability": 0.9922472238540649,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " farlo?",
+                "start": 23.84,
+                "end": 24.46,
+                "probability": 0.996526449918747,
+                "speaker": "CLINICIAN"
+            }
+        ],
+        "speaker": "CLINICIAN",
+        "start": 21.56,
+        "end": 24.46
+    },
+    {
+        "text": " L'ho fatto il militare, il volontario, per sei anni nell'esercito.",
+        "words": [
+            {
+                "word": " L",
+                "start": 25.8,
+                "end": 26.52,
+                "probability": 0.18690288066864014,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": "'ho",
+                "start": 26.52,
+                "end": 26.58,
+                "probability": 0.9874915182590485,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " fatto",
+                "start": 26.58,
+                "end": 26.94,
+                "probability": 0.9781516194343567,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " il",
+                "start": 26.94,
+                "end": 27.16,
+                "probability": 0.5231783390045166,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " militare,",
+                "start": 27.16,
+                "end": 28.64,
+                "probability": 0.9797729253768921,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " il",
+                "start": 30.1,
+                "end": 30.74,
+                "probability": 0.5155932307243347,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " volontario,",
+                "start": 30.74,
+                "end": 31.84,
+                "probability": 0.9837127029895782,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " per",
+                "start": 33.38,
+                "end": 33.62,
+                "probability": 0.9821081757545471,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " sei",
+                "start": 33.62,
+                "end": 33.86,
+                "probability": 0.5688315033912659,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " anni",
+                "start": 33.86,
+                "end": 35.56,
+                "probability": 0.9992254972457886,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " nell",
+                "start": 35.56,
+                "end": 37.06,
+                "probability": 0.7062593698501587,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": "'esercito.",
+                "start": 37.06,
+                "end": 39.08,
+                "probability": 0.9728785157203674,
+                "speaker": "PATIENT"
+            }
+        ],
+        "speaker": "PATIENT",
+        "start": 25.8,
+        "end": 39.08
+    },
+    {
+        "text": " Come \u00e8 stato?",
+        "words": [
+            {
+                "word": " Come",
+                "start": 39.64,
+                "end": 40.0,
+                "probability": 0.5094314217567444,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " \u00e8",
+                "start": 40.0,
+                "end": 40.06,
+                "probability": 0.9798198342323303,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " stato?",
+                "start": 40.06,
+                "end": 40.42,
+                "probability": 0.9948734641075134,
+                "speaker": "CLINICIAN"
+            }
+        ],
+        "speaker": "CLINICIAN",
+        "start": 39.64,
+        "end": 40.42
+    },
+    {
+        "text": " Mi trovo meglio a fare in operatoria, io in operatore in neurologia. Se",
+        "words": [
+            {
+                "word": " Mi",
+                "start": 40.94,
+                "end": 41.28,
+                "probability": 0.412257581949234,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " trovo",
+                "start": 41.28,
+                "end": 41.62,
+                "probability": 0.719958484172821,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " meglio",
+                "start": 41.62,
+                "end": 42.9,
+                "probability": 0.9881942272186279,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " a",
+                "start": 42.9,
+                "end": 43.38,
+                "probability": 0.813144326210022,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " fare",
+                "start": 43.38,
+                "end": 43.56,
+                "probability": 0.9834559559822083,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " in",
+                "start": 43.56,
+                "end": 43.78,
+                "probability": 0.5253036618232727,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " operatoria,",
+                "start": 43.78,
+                "end": 44.44,
+                "probability": 0.8009786605834961,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " io",
+                "start": 44.44,
+                "end": 44.66,
+                "probability": 0.24272820353507996,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " in",
+                "start": 44.66,
+                "end": 44.84,
+                "probability": 0.34933534264564514,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " operatore",
+                "start": 44.84,
+                "end": 45.08,
+                "probability": 0.389531746506691,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " in",
+                "start": 45.08,
+                "end": 45.24,
+                "probability": 0.5372127294540405,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " neurologia.",
+                "start": 45.24,
+                "end": 48.32,
+                "probability": 0.9761339426040649,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " Se",
+                "start": 52.6,
+                "end": 53.8,
+                "probability": 0.14635157585144043,
+                "speaker": "PATIENT"
+            }
+        ],
+        "speaker": "PATIENT",
+        "start": 40.94,
+        "end": 53.8
+    },
+    {
+        "text": " potessi andare ovunque nel mondo, dove andresti?",
+        "words": [
+            {
+                "word": " potessi",
+                "start": 53.8,
+                "end": 54.66,
+                "probability": 0.8408910632133484,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " andare",
+                "start": 54.66,
+                "end": 55.0,
+                "probability": 0.9946174025535583,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " ovunque",
+                "start": 55.0,
+                "end": 55.6,
+                "probability": 0.8499753475189209,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " nel",
+                "start": 55.6,
+                "end": 55.82,
+                "probability": 0.9748204946517944,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " mondo,",
+                "start": 55.82,
+                "end": 56.42,
+                "probability": 0.9930658340454102,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " dove",
+                "start": 56.58,
+                "end": 56.76,
+                "probability": 0.8676446676254272,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " andresti?",
+                "start": 56.76,
+                "end": 60.18,
+                "probability": 0.9772832989692688,
+                "speaker": "CLINICIAN"
+            }
+        ],
+        "speaker": "CLINICIAN",
+        "start": 53.8,
+        "end": 60.18
+    },
+    {
+        "text": " Dove andrei? Una sola localit\u00e0 negli Stati Uniti.",
+        "words": [
+            {
+                "word": " Dove",
+                "start": 60.18,
+                "end": 60.62,
+                "probability": 0.88341024518013,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " andrei?",
+                "start": 60.62,
+                "end": 62.16,
+                "probability": 0.9745263755321503,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " Una",
+                "start": 64.46,
+                "end": 64.82,
+                "probability": 0.622951090335846,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " sola",
+                "start": 64.82,
+                "end": 65.1,
+                "probability": 0.9979793429374695,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " localit\u00e0",
+                "start": 65.1,
+                "end": 66.92,
+                "probability": 0.986111581325531,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " negli",
+                "start": 66.92,
+                "end": 67.44,
+                "probability": 0.8507252335548401,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " Stati",
+                "start": 67.44,
+                "end": 67.72,
+                "probability": 0.9660477042198181,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " Uniti.",
+                "start": 67.72,
+                "end": 69.8,
+                "probability": 0.979799211025238,
+                "speaker": "PATIENT"
+            }
+        ],
+        "speaker": "PATIENT",
+        "start": 60.18,
+        "end": 69.8
+    },
+    {
+        "text": " Perch\u00e9?",
+        "words": [
+            {
+                "word": " Perch\u00e9?",
+                "start": 69.8,
+                "end": 71.22,
+                "probability": 0.8026493787765503,
+                "speaker": "CLINICIAN"
+            }
+        ],
+        "speaker": "CLINICIAN",
+        "start": 69.8,
+        "end": 71.22
+    },
+    {
+        "text": " Perch\u00e9? Per veramente di grattaccedi, un po' di disbrugli.",
+        "words": [
+            {
+                "word": " Perch\u00e9?",
+                "start": 77.84,
+                "end": 78.52,
+                "probability": 0.0006870000506751239,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " Per",
+                "start": 76.78,
+                "end": 79.2,
+                "probability": 0.4098927974700928,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " veramente",
+                "start": 79.2,
+                "end": 79.6,
+                "probability": 0.11899769306182861,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " di",
+                "start": 79.6,
+                "end": 79.88,
+                "probability": 0.29566845297813416,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " grattaccedi,",
+                "start": 79.88,
+                "end": 81.92,
+                "probability": 0.5551000133156776,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " un",
+                "start": 82.32,
+                "end": 82.48,
+                "probability": 0.4986937940120697,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " po'",
+                "start": 82.48,
+                "end": 82.56,
+                "probability": 0.8900488615036011,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " di",
+                "start": 82.6,
+                "end": 82.76,
+                "probability": 0.7606475949287415,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " disbrugli.",
+                "start": 82.76,
+                "end": 84.26,
+                "probability": 0.41843240335583687,
+                "speaker": "PATIENT"
+            }
+        ],
+        "speaker": "PATIENT",
+        "start": 77.84,
+        "end": 84.26
+    },
+    {
+        "text": " Che cosa faresti se avessi il potere dell'invisibilit\u00e0 per un giorno?",
+        "words": [
+            {
+                "word": " Che",
+                "start": 85.94,
+                "end": 86.26,
+                "probability": 0.9773594737052917,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " cosa",
+                "start": 86.26,
+                "end": 86.52,
+                "probability": 0.9990684390068054,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " faresti",
+                "start": 86.52,
+                "end": 87.32,
+                "probability": 0.9603307247161865,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " se",
+                "start": 87.32,
+                "end": 87.66,
+                "probability": 0.835006594657898,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " avessi",
+                "start": 87.66,
+                "end": 88.04,
+                "probability": 0.9940407872200012,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " il",
+                "start": 88.04,
+                "end": 88.18,
+                "probability": 0.9581656455993652,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " potere",
+                "start": 88.18,
+                "end": 88.46,
+                "probability": 0.977185070514679,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " dell",
+                "start": 88.46,
+                "end": 88.6,
+                "probability": 0.9640862345695496,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": "'invisibilit\u00e0",
+                "start": 88.6,
+                "end": 89.32,
+                "probability": 0.9945902585983276,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " per",
+                "start": 89.32,
+                "end": 89.54,
+                "probability": 0.9820390343666077,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " un",
+                "start": 89.54,
+                "end": 89.74,
+                "probability": 0.9937260746955872,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " giorno?",
+                "start": 89.74,
+                "end": 90.24,
+                "probability": 0.999544084072113,
+                "speaker": "CLINICIAN"
+            }
+        ],
+        "speaker": "CLINICIAN",
+        "start": 85.94,
+        "end": 90.24
+    },
+    {
+        "text": " Che cosa farei? Il potere dell'invisibilit\u00e0. E non lo so.",
+        "words": [
+            {
+                "word": " Che",
+                "start": 91.56,
+                "end": 91.74,
+                "probability": 0.980160117149353,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " cosa",
+                "start": 91.74,
+                "end": 92.02,
+                "probability": 0.9996200799942017,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " farei?",
+                "start": 92.02,
+                "end": 93.48,
+                "probability": 0.9805772602558136,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " Il",
+                "start": 97.06,
+                "end": 97.94,
+                "probability": 0.2494070827960968,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " potere",
+                "start": 97.94,
+                "end": 98.36,
+                "probability": 0.9390069246292114,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " dell",
+                "start": 98.36,
+                "end": 98.52,
+                "probability": 0.3428512513637543,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": "'invisibilit\u00e0.",
+                "start": 98.52,
+                "end": 100.6,
+                "probability": 0.9900352835655213,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " E",
+                "start": 106.14,
+                "end": 106.72,
+                "probability": 0.8333524465560913,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " non",
+                "start": 106.72,
+                "end": 106.92,
+                "probability": 0.3306007981300354,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " lo",
+                "start": 106.92,
+                "end": 107.18,
+                "probability": 0.7492032051086426,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " so.",
+                "start": 107.18,
+                "end": 107.84,
+                "probability": 0.9981545805931091,
+                "speaker": "PATIENT"
+            }
+        ],
+        "speaker": "PATIENT",
+        "start": 91.56,
+        "end": 107.84
+    },
+    {
+        "text": " E se invece potessi essere un personaggio di un film o di un libro, chi saresti?",
+        "words": [
+            {
+                "word": " E",
+                "start": 112.4,
+                "end": 112.64,
+                "probability": 0.8151453733444214,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " se",
+                "start": 112.64,
+                "end": 112.78,
+                "probability": 0.9943643808364868,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " invece",
+                "start": 112.78,
+                "end": 113.12,
+                "probability": 0.9036592245101929,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " potessi",
+                "start": 113.12,
+                "end": 113.66,
+                "probability": 0.9955087304115295,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " essere",
+                "start": 113.66,
+                "end": 114.32,
+                "probability": 0.9991378784179688,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " un",
+                "start": 114.32,
+                "end": 114.82,
+                "probability": 0.9451760053634644,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " personaggio",
+                "start": 114.82,
+                "end": 115.24,
+                "probability": 0.9953056573867798,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " di",
+                "start": 115.24,
+                "end": 115.42,
+                "probability": 0.995621383190155,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " un",
+                "start": 115.42,
+                "end": 115.72,
+                "probability": 0.985293984413147,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " film",
+                "start": 115.72,
+                "end": 116.22,
+                "probability": 0.9936210513114929,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " o",
+                "start": 116.22,
+                "end": 116.54,
+                "probability": 0.9554122090339661,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " di",
+                "start": 116.54,
+                "end": 116.68,
+                "probability": 0.9559340476989746,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " un",
+                "start": 116.68,
+                "end": 116.84,
+                "probability": 0.9990237951278687,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " libro,",
+                "start": 116.84,
+                "end": 117.3,
+                "probability": 0.9990850687026978,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " chi",
+                "start": 118.08,
+                "end": 118.22,
+                "probability": 0.987497091293335,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " saresti?",
+                "start": 118.22,
+                "end": 119.02,
+                "probability": 0.830102543036143,
+                "speaker": "CLINICIAN"
+            }
+        ],
+        "speaker": "CLINICIAN",
+        "start": 112.4,
+        "end": 119.02
+    },
+    {
+        "text": " Il primatore.",
+        "words": [
+            {
+                "word": " Il",
+                "start": 125.98,
+                "end": 127.38,
+                "probability": 0.5055546164512634,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " primatore.",
+                "start": 127.38,
+                "end": 128.1,
+                "probability": 0.8193504512310028,
+                "speaker": "PATIENT"
+            }
+        ],
+        "speaker": "PATIENT",
+        "start": 125.98,
+        "end": 128.1
+    },
+    {
+        "text": " Il personaggio.",
+        "words": [
+            {
+                "word": " Il",
+                "start": 128.8,
+                "end": 129.06,
+                "probability": 0.828214168548584,
+                "speaker": "CLINICIAN"
+            },
+            {
+                "word": " personaggio.",
+                "start": 129.06,
+                "end": 129.72,
+                "probability": 0.995197206735611,
+                "speaker": "CLINICIAN"
+            }
+        ],
+        "speaker": "CLINICIAN",
+        "start": 128.8,
+        "end": 129.72
+    },
+    {
+        "text": " S\u00ec. Il personaggio. Il dottore.",
+        "words": [
+            {
+                "word": " S\u00ec.",
+                "start": 130.08,
+                "end": 131.0,
+                "probability": 0.6536484062671661,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " Il",
+                "start": 132.16,
+                "end": 132.5,
+                "probability": 0.9746088981628418,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " personaggio.",
+                "start": 132.5,
+                "end": 133.22,
+                "probability": 0.9990167021751404,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " Il",
+                "start": 134.84,
+                "end": 135.22,
+                "probability": 0.9917153716087341,
+                "speaker": "PATIENT"
+            },
+            {
+                "word": " dottore.",
+                "start": 135.22,
+                "end": 135.8,
+                "probability": 0.9757930636405945,
+                "speaker": "PATIENT"
+            }
+        ],
+        "speaker": "PATIENT",
+        "start": 130.08,
+        "end": 135.8
+    }
+]
