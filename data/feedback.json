@@ -1,0 +1,255 @@
+{
+    "logorrhea": {
+        "domande": [
+            {
+                "testo": "Domanda 1",
+                "risposte": [
+                    {
+                        "testo": "Si",
+                        "contatore": 6
+                    },
+                    {
+                        "testo": "No",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "Non so",
+                        "contatore": 1
+                    }
+                ]
+            },
+            {
+                "testo": "Domanda 2",
+                "risposte": [
+                    {
+                        "testo": "Si",
+                        "contatore": 7
+                    },
+                    {
+                        "testo": "No",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "Non so",
+                        "contatore": 0
+                    }
+                ]
+            },
+            {
+                "testo": "Domanda 3",
+                "risposte": [
+                    {
+                        "testo": "Completamente in disaccordo",
+                        "contatore": 5
+                    },
+                    {
+                        "testo": "In disaccordo",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "Neutro",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "D'accordo",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "Molto d'accordo",
+                        "contatore": 0
+                    }
+                ]
+            }
+        ]
+    },
+    "Pensiero rallentato": {
+        "domande": [
+            {
+                "testo": "Domanda 1",
+                "risposte": [
+                    {
+                        "testo": "Si",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "No",
+                        "contatore": 1
+                    },
+                    {
+                        "testo": "Non so",
+                        "contatore": 1
+                    }
+                ]
+            },
+            {
+                "testo": "Domanda 2",
+                "risposte": [
+                    {
+                        "testo": "Si",
+                        "contatore": 1
+                    },
+                    {
+                        "testo": "No",
+                        "contatore": 1
+                    },
+                    {
+                        "testo": "Non so",
+                        "contatore": 0
+                    }
+                ]
+            },
+            {
+                "testo": "Domanda 3",
+                "risposte": [
+                    {
+                        "testo": "Completamente in disaccordo",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "In disaccordo",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "Neutro",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "D'accordo",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "Molto d'accordo",
+                        "contatore": 0
+                    }
+                ]
+            }
+        ]
+    },
+    "Perseveranza": {
+        "domande": [
+            {
+                "testo": "Domanda 1",
+                "risposte": [
+                    {
+                        "testo": "Si",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "No",
+                        "contatore": 1
+                    },
+                    {
+                        "testo": "Non so",
+                        "contatore": 1
+                    }
+                ]
+            },
+            {
+                "testo": "Domanda 2",
+                "risposte": [
+                    {
+                        "testo": "Si",
+                        "contatore": 1
+                    },
+                    {
+                        "testo": "No",
+                        "contatore": 1
+                    },
+                    {
+                        "testo": "Non so",
+                        "contatore": 0
+                    }
+                ]
+            },
+            {
+                "testo": "Domanda 3",
+                "risposte": [
+                    {
+                        "testo": "Completamente in disaccordo",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "In disaccordo",
+                        "contatore": 1
+                    },
+                    {
+                        "testo": "Neutro",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "D'accordo",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "Molto d'accordo",
+                        "contatore": 0
+                    }
+                ]
+            }
+        ]
+    },
+    "Ruminazione": {
+        "domande": [
+            {
+                "testo": "Domanda 1",
+                "risposte": [
+                    {
+                        "testo": "Si",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "No",
+                        "contatore": 1
+                    },
+                    {
+                        "testo": "Non so",
+                        "contatore": 0
+                    }
+                ]
+            },
+            {
+                "testo": "Domanda 2",
+                "risposte": [
+                    {
+                        "testo": "Si",
+                        "contatore": 1
+                    },
+                    {
+                        "testo": "No",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "Non so",
+                        "contatore": 0
+                    }
+                ]
+            },
+            {
+                "testo": "Domanda 3",
+                "risposte": [
+                    {
+                        "testo": "Completamente in disaccordo",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "In disaccordo",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "Neutro",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "D'accordo",
+                        "contatore": 0
+                    },
+                    {
+                        "testo": "Molto d'accordo",
+                        "contatore": 0
+                    }
+                ]
+            }
+        ]
+    },
+    "submissions": 5
+}
