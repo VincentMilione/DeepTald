@@ -6,16 +6,33 @@ from utils import *
 from abc import ABC, abstractmethod
 from cerberus import Validator
 from sorcery import dict_of
-from inflection import underscore
-from json import load
 from schemas import *
 
 class Strategy(ABC):
+    """
+    Abstract class Strategy is used to generically define a Tald Scale item algorithm
+    
+    Attributes
+    ----------
+    schema : any
+        a cerberus validator schema to enforce validation logic that self.thresholds and self.weights must follow
+    weights : dict
+        holds the percentages of relevance each computed factor is given
+    thresholds : dict
+        holds the thresholds the algorithms uses during computation
+    """
 
-    """
-    Abstract base class for strategies.
-    """
     def __init__(self, schema, weights:dict, thresholds:dict) -> None:
+        """
+        Parameters
+        ----------
+        schema : any
+            a cerberus validator schema to enforce validation logic that self.thresholds and self.weights must follow
+        weights : dict
+            holds the percentages of relevance each computed factor is given
+        thresholds : dict
+            holds the thresholds the algorithms uses during computation
+        """
         self.schema = Validator(schema)
         self.weights = {}
         self.thresholds = {}
@@ -23,7 +40,28 @@ class Strategy(ABC):
         self.setValues(weights, thresholds)
         
     def execute(self, segments:list[any], 
-                speaker_1:str, speaker_2:str):
+                speaker_1:str, speaker_2:str) -> tuple[int, dict]: 
+        '''
+        The following is a template method that executes a strategy's algorithm 
+        after performing a series of checks on the given parameters
+
+        Parameters
+        ----------
+        segments : list[any]
+            the Whisper segments combined with speaker label information
+        speaker_1 : str
+            the speaker label associated to the first speaker
+        speaker_2 : str
+            the speaker label associated to the second speaker
+
+        
+        Returns
+        -------
+        score : int
+            a score compliant to Tald scale (0-4)
+        byproduct : dict
+            by products of the computation that might be of interest
+        '''
         if segments is None: raise ValueError("segments cannot be None")
         if len(segments) == 0: raise ValueError("segments cannot be Empty")
         if not speaker_1 or not speaker_2: raise ValueError("speakers must be defined")
@@ -31,6 +69,17 @@ class Strategy(ABC):
         return self._execute_impl(segments, speaker_1, speaker_2)
 
     def setValues(self, weights:dict, thresholds:dict):
+        '''
+        The following updates self.weights and self.thresholds only if 
+        there is no violation of self.schema
+
+        Parameters
+        ----------
+        weights : dict
+            the weights to update
+        thresholds : str
+            the thresholds to update
+        '''
         data = dict_of(weights, thresholds)
         if not self.schema.validate(data): 
             raise ValueError(f"Validation failed: {self.schema.errors}, given are inamissable")
@@ -41,19 +90,75 @@ class Strategy(ABC):
     @abstractmethod
     def _execute_impl(self, segments:list[any], 
                 speaker_1:str, speaker_2:str) -> tuple[int, dict]:
+        '''
+        Parameters
+        ----------
+        segments : list[any]
+            the Whisper segments combined with speaker label information
+        speaker_1 : str
+            the speaker label associated to the first speaker
+        speaker_2 : str
+            the speaker label associated to the second speaker
+        '''
         pass
 
 # Concrete Strategies
 class Logorrhea(Strategy):
+    '''
+    A class to implement strategy to compute Logorrhea item
+    '''
 
     def __init__(self, interruptions_weight:float, response_length_weight:float, 
                  min_value_avg_response_length:int, max_value_avg_response_length:int) -> None:
-
+        """
+        Parameters
+        ----------
+        interruptions_weight : float
+            percentage score to attribute to the interruptions factor. 
+            An interruption is detected whenever speaker change between segments
+            occurs at really low intervals of time  
+        response_length_weight : float
+            percentage score to attribute to the response length factor. 
+            Response length is the amount of words in a sentence.
+        min_value_avg_response_length : int
+            the minimum expected average response length 
+        max_value_avg_response_length : int
+            the maximum expected average response length 
+        """
         weights = dict_of(interruptions_weight, response_length_weight)
         thresholds = dict_of(min_value_avg_response_length, max_value_avg_response_length)
         super().__init__(logorrea_schema, weights, thresholds)
 
     def _execute_impl(self, segments:list[any], speaker_1:str, speaker_2:str) -> tuple[int, dict]:
+        '''
+        The algorithm assumes that the given transcription is the resulting transcription of 
+        a doctor patient interview where: 
+            - speaker_1 is always first
+            - speaker_1 mainly asks questions and speaker_2 answers them
+
+        This algorithm computes a score for Logorrhea item on speaker_2 by
+        considering the two factors interruptions and response lenght of the 
+        conversation. 
+        The interruptions are computed by seeing how many times speaker_2 intervenes
+        after speaker_1 in low intervals of time. The average response lenght is how
+        many words are uttered per response on average. 
+        
+        Parameters
+        ----------
+        segments : list[any]
+            the Whisper segments combined with speaker label information
+        speaker_1 : str
+            the speaker label associated to the first speaker
+        speaker_2 : str
+            the speaker label associated to the second speaker
+
+        Returns
+        -------
+        score : int
+            a score compliant to Tald scale Logorrhea (0-4)
+        byproduct : dict
+            by products of the computation that might be of interest
+        '''
         interruptions_weight, response_length_weight = self.weights.values()
         min_value_avg_response_length, max_value_avg_response_length = self.thresholds.values()
 
@@ -65,19 +170,72 @@ class Logorrhea(Strategy):
         normalize_avg_respons_length = (avg_respons_length - min_value_avg_response_length) / (max_value_avg_response_length - min_value_avg_response_length)
         final_score = (interruptions_weight * normalize_interruption_score) + (response_length_weight * normalize_avg_respons_length)
 
+        n_words_doctor = sum(word["speaker"] == speaker_1 for segment in segments for word in segment["words"])
+        n_words_patient = sum(word["speaker"] == speaker_2 for segment in segments for word in segment["words"])
+        word_count = {speaker_1 : n_words_doctor, speaker_2 : n_words_patient}
+
         intermediate_score = final_score * 4
         final_score = 4 if intermediate_score > 4 else round(intermediate_score)
 
-        return final_score, dict_of(question_count, interruption_count, avg_respons_length, speaking_time_patient, speaking_time_doctor)
+        return final_score, dict_of(question_count, interruption_count, avg_respons_length, speaking_time_patient, speaking_time_doctor, word_count)
 
 class SlowedThinking(Strategy):
+    '''
+    A class to implement strategy to compute Slowed Thinking item
+    '''
+
     def __init__(self, pause_time_weight:float, response_time_weight:float, 
                  min_value_response_time:int, max_value_response_time:int) -> None:
+        """
+        Parameters
+        ----------
+        pause_time_weight : float
+            percentage score to attribute to the pause time factor. 
+            Pause time is the interval of time in between two spoken words.
+        response_time_weight : float
+            percentage score to attribute to the response time factor. 
+            Response time is the time interval between the end time of 
+            one speaker and the start time of the second speaker
+        min_value_response_time : int
+            the minimum expected response time 
+        max_value_avg_response_length : int
+            the maximum expected response time  
+        """
         weights = dict_of(pause_time_weight, response_time_weight)
         thresholds = dict_of(min_value_response_time, max_value_response_time)
         super().__init__(slowed_thinking_schema, weights, thresholds)
     
     def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
+        '''
+        The algorithm assumes that the given transcription is the resulting transcription of 
+        a doctor patient interview where: 
+            - speaker_1 is always first
+            - speaker_1 mainly asks questions and speaker_2 answers them
+
+        This algorithm computes a score for Slowed Thinking item on speaker_2 by
+        considering the two factors pause time  and response time of the 
+        conversation. 
+        The pause time is computed by summing all time intervals in between speaker_2 
+        spoken words. The response time is computed by summing all time intervals in  
+        between speaker_1 to speaker_2 transitions.
+        
+        Parameters
+        ----------
+        segments : list[any]
+            the Whisper segments combined with speaker label information
+        speaker_1 : str
+            the speaker label associated to the first speaker
+        speaker_2 : str
+            the speaker label associated to the second speaker
+
+        Returns
+        -------
+        score : int
+            a score compliant to Tald scale for Slowed Thinking (0-4)
+        byproduct : dict
+            by products of the computation that might be of interest
+        '''
+        
         pause_time_weight, response_time_weight = self.weights.values()
         min_value_response_time, max_value_response_time = self.thresholds.values()
 
@@ -87,6 +245,9 @@ class SlowedThinking(Strategy):
         speaking_time_patient = calculate_speaking_time(segments, speaker_2)
         speaking_time_doctor = calculate_speaking_time(segments, speaker_2)
 
+        n_words_doctor = sum(word["speaker"] == speaker_1 for segment in segments for word in segment["words"])
+        n_words_patient = sum(word["speaker"] == speaker_2 for segment in segments for word in segment["words"])
+        word_count = {speaker_1 : n_words_doctor, speaker_2 : n_words_patient}
 
         #Percentuale di pause nei segmenti di parlato rispetto al discorso totale del paziente
         normmalized_score_pause = pause_between_words / speaking_time_patient
@@ -96,14 +257,57 @@ class SlowedThinking(Strategy):
         intermediate_score = final_score * 4
         score = 4 if intermediate_score > 4 else round(intermediate_score)
 
-        return score, dict_of(question_count, pause_between_words, time_response, speaking_time_patient, speaking_time_doctor)
+        return score, dict_of(question_count, pause_between_words, time_response, speaking_time_patient, speaking_time_doctor, word_count)
 
 class LossOfThought(Strategy):
+    '''
+    A class to implement strategy to compute Loss of Thought item
+    '''
+
     def __init__(self, pause_threshold:float, min_num_pause:int, max_num_pause:int) -> None:
+        """
+        Parameters
+        ----------
+        pause_threshold : float
+            the expected pause in between words
+        min_num_pause : int
+            the minimum expected number of pauses taken
+        max_num_pause : int
+            the maximum expected number of pauses taken  
+        """
+        
         thresholds = dict_of(pause_threshold, min_num_pause, max_num_pause)
         super().__init__(loss_of_thought_schema, {}, thresholds)
     
     def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
+        '''
+        The algorithm assumes that the given transcription is the resulting transcription of 
+        a doctor patient interview where: 
+            - speaker_1 is always first
+            - speaker_1 mainly asks questions and speaker_2 answers them
+
+        This algorithm computes a score for Loss of Thought item on speaker_2 by
+        considering the single factor number of pauses. 
+        The number of pauses is computed by summing all pauses in between
+        speaker_2 spoken words that are over pause_threshold parameter. 
+        
+        Parameters
+        ----------
+        segments : list[any]
+            the Whisper segments combined with speaker label information
+        speaker_1 : str
+            the speaker label associated to the first speaker
+        speaker_2 : str
+            the speaker label associated to the second speaker
+
+        Returns
+        -------
+        score : int
+            a score compliant to Tald scale for Loss of Thought (0-4)
+        byproduct : dict
+            by products of the computation that might be of interest
+        '''
+
         pause_threshold, min_num_pause, max_num_pause = self.thresholds.values()
         segmenti_paziente = [obj["words"] for obj in segments if obj ["speaker"] == speaker_2] 
         identified = []
@@ -131,10 +335,41 @@ class LossOfThought(Strategy):
         return score, dict_of(identified)
 
 class NarrowThinking(Strategy):
+    '''
+    A class to implement strategy to compute Narrow Thinking item
+    '''
+
     def __init__(self) -> None:
         super().__init__(narrow_thinking_schema, {}, {})
     
     def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
+        '''
+        The algorithm assumes that the given transcription is the resulting transcription of 
+        a doctor patient interview where: 
+            - speaker_1 is always first
+            - speaker_1 mainly asks questions and speaker_2 answers them
+
+        This algorithm computes a score for Narrow thinking item on speaker_2
+        based on the number of times speaker_2 returns on preceding topics
+        in the conversation and that are initiated by them. 
+        
+        Parameters
+        ----------
+        segments : list[any]
+            the Whisper segments combined with speaker label information
+        speaker_1 : str
+            the speaker label associated to the first speaker
+        speaker_2 : str
+            the speaker label associated to the second speaker
+
+        Returns
+        -------
+        score : int
+            a score compliant to Tald scale for Narrow Thinking (0-4)
+        byproduct : dict
+            by products of the computation that might be of interest
+        '''
+        
         threshold = 0.3
         pairs_genertor = ((segments[i], segments[i+1]) for i in range(len(segments) - 1))
         model = SentenceTransformer('efederici/sentence-BERTino')
@@ -199,11 +434,40 @@ class NarrowThinking(Strategy):
         return score, dict_of( counter_question, topics_dict, counter )
 
 class Perseverance(Strategy): 
-    
+    '''
+    A class to implement strategy to compute Perseverance item
+    '''
     def __init__(self) -> None:
         super().__init__(perseverance_schema, {}, {})
 
     def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
+        '''
+        The algorithm assumes that the given transcription is the resulting transcription of 
+        a doctor patient interview where: 
+            - speaker_1 is always first
+            - speaker_1 mainly asks questions and speaker_2 answers them
+
+        This algorithm computes a score for Perseverance item on speaker_2
+        based on the number of times speaker_2 returns on preceding topics
+        in the conversation. 
+        
+        Parameters
+        ----------
+        segments : list[any]
+            the Whisper segments combined with speaker label information
+        speaker_1 : str
+            the speaker label associated to the first speaker
+        speaker_2 : str
+            the speaker label associated to the second speaker
+
+        Returns
+        -------
+        score : int
+            a score compliant to Tald scale for Perseverance (0-4)
+        byproduct : dict
+            by products of the computation that might be of interest
+        '''
+
         corpus_cleaned = [segment["text"] for segment in segments]
         similarity_threshold = 0.3
 
@@ -292,11 +556,48 @@ class Perseverance(Strategy):
         return score, dict_of(counter_question, topics_dict, counter)
 
 class PressureToSpeech(Strategy):
+    '''
+    A class to implement strategy to compute PressureToSpeech item
+    '''
+
     def __init__(self, min_num_per_min:int, max_num_per_min:int) -> None:
+        """
+        Parameters
+        ----------
+        min_num_per_min : int
+            the minimum expected word per minute
+        max_num_pause : int
+            the maximum expected word per minute  
+        """
         thresholds = dict_of(min_num_per_min, max_num_per_min)
         super().__init__(pressure_to_speech_schema, {}, thresholds)
 
     def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
+        '''
+        The algorithm assumes that the given transcription is the resulting transcription of 
+        a doctor patient interview where: 
+            - speaker_1 is always first
+            - speaker_1 mainly asks questions and speaker_2 answers them
+
+        This algorithm computes a score for Pressure to Speech item on speaker_2
+        based on the average word per minute. 
+        
+        Parameters
+        ----------
+        segments : list[any]
+            the Whisper segments combined with speaker label information
+        speaker_1 : str
+            the speaker label associated to the first speaker
+        speaker_2 : str
+            the speaker label associated to the second speaker
+
+        Returns
+        -------
+        score : int
+            a score compliant to Tald scale for Pressure to Speech (0-4)
+        byproduct : dict
+            by products of the computation that might be of interest
+        '''
         min_num_per_min, max_num_per_min = self.thresholds.values()
         #per ciascun segmento di speaker raccogli total_words_segment e total_seconds_segment
         words_and_durations = [(len(obj["words"]), (obj["end"] - obj["start"])) 
@@ -318,9 +619,34 @@ class Rumination(Strategy):
         super().__init__(rumination_schema, {}, {})
     
     def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
-        
-        corpus_cleaned = [segment["text"] for segment in segments]
+        '''
+        The algorithm assumes that the given transcription is the resulting transcription of 
+        a doctor patient interview where: 
+            - speaker_1 is always first
+            - speaker_1 mainly asks questions and speaker_2 answers them
 
+        This algorithm computes a score for Rumination item on speaker_2
+        based on the number of times speaker_2 returns on preceding topics
+        in the conversation. The topics and recursions should also 
+        have a negative tone. 
+        
+        Parameters
+        ----------
+        segments : list[any]
+            the Whisper segments combined with speaker label information
+        speaker_1 : str
+            the speaker label associated to the first speaker
+        speaker_2 : str
+            the speaker label associated to the second speaker
+
+        Returns
+        -------
+        score : int
+            a score compliant to Tald scale for Rumination (0-4)
+        byproduct : dict
+            by products of the computation that might be of interest
+        '''
+        corpus_cleaned = [segment["text"] for segment in segments]
 
         #metodo per la verifica del sentiment del paziente
         def verifyNegativity(sentence):
