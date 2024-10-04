@@ -58,14 +58,12 @@ def modify_thresholds():
             strategy.setValues(weights, thresholds)
             with open(env["METRICS_THRESHOLDS"], "w") as file: dump(thresholds, file, indent=5)
         except ValueError:
-            strategies = cache
-
             print(e)
+            strategies = cache
             return make_response(jsonify({'message' : 'Pesi o soglie passati non sono corretti'}), 400)
         except KeyError as e:
-            strategies = cache
-
             print(e)
+            strategies = cache
             return make_response(jsonify({'message' : f'Pesi o soglie non sono quelli definiti per {item}'}), 400)
         
     return jsonify({'message' : "thresholds sono stati modificati"})
