@@ -175,9 +175,10 @@ class Logorrhea(Strategy):
         word_count = {speaker_1 : n_words_doctor, speaker_2 : n_words_patient}
 
         intermediate_score = final_score * 4
-        final_score = 4 if intermediate_score > 4 else round(intermediate_score)
+        score = 4 if intermediate_score > 4 else 0 \
+                  if intermediate_score < 0 else round(intermediate_score)
 
-        return final_score, dict_of(question_count, interruption_count, avg_respons_length, speaking_time_patient, speaking_time_doctor, word_count)
+        return score, dict_of(question_count, interruption_count, avg_respons_length, speaking_time_patient, speaking_time_doctor, word_count)
 
 class SlowedThinking(Strategy):
     '''
@@ -255,7 +256,8 @@ class SlowedThinking(Strategy):
 
         final_score = (pause_time_weight * normmalized_score_pause) + (response_time_weight * normalized_time_response)
         intermediate_score = final_score * 4
-        score = 4 if intermediate_score > 4 else round(intermediate_score)
+        score = 4 if intermediate_score > 4 else 0 \
+                  if intermediate_score < 0 else round(intermediate_score)
 
         return score, dict_of(question_count, pause_between_words, time_response, speaking_time_patient, speaking_time_doctor, word_count)
 
@@ -471,7 +473,7 @@ class Perseverance(Strategy):
         corpus_cleaned = [segment["text"] for segment in segments]
         similarity_threshold = 0.3
 
-        model = SentenceTransformer('efederici/sentence-BERTino')
+        model = SentenceTransformer('efederici/sentence-BERTino', tokenizer_kwargs={ "clean_up_tokenization_spaces" : True})
         sentence_embeddings = model.encode(corpus_cleaned)
 
 
@@ -756,6 +758,3 @@ class Rumination(Strategy):
         score = 4 if intermediate_score > 4 else round(intermediate_score)    
 
         return score, dict_of(counter_question, counter, topics_dict, sentiment_dict)
-
-#class Tangentiality(Strategy):
-#   pass
