@@ -245,7 +245,7 @@ class SlowedThinking(Strategy):
 
         interruption_score, question_count, interruption_count = utils.counter_interruption(segments, speaker_1, speaker_2)
         pause_between_words = utils.pause_time_between_words(segments, speaker_2)
-        time_response = utils.response_time(segments, speaker_1, speaker_2)
+        average_response_time = utils.response_time(segments, speaker_1, speaker_2)
         speaking_time_patient = utils.calculate_speaking_time(segments, speaker_2)
         speaking_time_doctor = utils.calculate_speaking_time(segments, speaker_2)
 
@@ -255,14 +255,15 @@ class SlowedThinking(Strategy):
 
         #Percentuale di pause nei segmenti di parlato rispetto al discorso totale del paziente
         normmalized_score_pause = pause_between_words / speaking_time_patient
-        normalized_time_response = (time_response - min_value_response_time) / (max_value_response_time - min_value_response_time)
+        normalized_time_response = (average_response_time - min_value_response_time) / (max_value_response_time - min_value_response_time)
+        normalized_time_response = 0 if normalized_time_response < 0 else 1 if normalized_time_response > 1 else normalized_time_response
 
         final_score = (pause_time_weight * normmalized_score_pause) + (response_time_weight * normalized_time_response)
         intermediate_score = final_score * 4
         score = 4 if intermediate_score > 4 else 0 \
                   if intermediate_score < 0 else round(intermediate_score)
 
-        return score, dict_of(question_count, pause_between_words, time_response, speaking_time_patient, speaking_time_doctor, word_count)
+        return score, dict_of(question_count, pause_between_words, average_response_time, speaking_time_patient, speaking_time_doctor, word_count)
 
 class LossOfThought(Strategy):
     '''
