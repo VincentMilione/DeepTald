@@ -97,5 +97,22 @@ loss_of_thought_schema = {
             }
         }
 
+tangentiality_schema = {
+            'weights': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': []
+                }
+            },
+            'thresholds': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['similarity_threshold']
+                },
+                'valuesrules': {'min': 0, 'max': 1},
+                'required': True
+            }
+        }
+
 rumination_schema = perseverance_schema
 narrow_thinking_schema = perseverance_schema

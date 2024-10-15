@@ -57,7 +57,7 @@ def avg_response_length(segments, speaker):
     total_words = sum(word["speaker"] == speaker for segment in segments for word in segment["words"])
     average_response_length = total_words / patient_responses
 
-    return average_response_length / 10
+    return average_response_length
 
 def response_time(segments, speaker_1, speaker_2):
    

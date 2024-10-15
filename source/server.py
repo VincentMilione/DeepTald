@@ -1,4 +1,5 @@
-from flask import Flask, abort, make_response, request, jsonify, render_template  
+from flask import Flask, make_response, request, jsonify, render_template 
+from copy import deepcopy
 from inflection import underscore
 from transcriber.audio_transcript import transcribe_audio
 from scale_items import Strategy
@@ -12,55 +13,22 @@ app = Flask(__name__, template_folder="../templates")
 env = dotenv_values()
 strategies = {}
 
-@app.route("/strategies", methods = ["GET"])
-def initialize(): return jsonify(strategies)
+############################ THRESHOLDS ENDPOINTS ############################
 
-@app.route("/upload", methods=["POST"])
-def upload_file():
-    # Verifica se il file è stato effettivamente caricato
-    if (file := request.files.get('audio_file')) : return make_response(jsonify({'message' : 'Nessun file audio caricato'}), 400)
-    if (filename := file.filename) == '': return make_response(jsonify({'message' : 'Nessun file selezionato'}), 400)
+@app.route("/api/thresholds", methods = ["GET"])
+def initialize(): 
+    strategies_schemas = {}
+    for name, instance in strategies.items():
+        dict_obj:dict = instance.__dict__
+        dict_obj.pop('schema')
+
+        strategies_schemas[name] = dict_obj
     
-    # Salva il file audio
-    file.save(join(env['RECORDINGS_FOLDER'], filename))
-    return jsonify({'message': 'File audio caricato con successo'})
+    return jsonify(strategies_schemas)
 
-@app.route("/start_transcription", methods=["POST"])
-def start_transcription():
-    # Verifica se il parametro 'file_name' è presente nella richiesta
-    if (audio_file_name := request.json.get('file_name')) is None: return make_response(jsonify({'message' : 'Nome del file audio mancante'}), 400)
-    
-    # Recupera il file audio e avvia trascrizione
-    path_to_recording = join(env['RECORDINGS_FOLDER'], audio_file_name)
-    path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{Path(audio_file_name).stem}.json')
-
-    if not exists(path_to_recording): return make_response(jsonify({'message' : 'Registrazione non è stata caricata'}), 400)
-    if exists(path_to_transcription): return make_response(jsonify({'message' : 'La trascrizione è stata già creata'}), 400)
-    
-    # Esegui la trascrizione dell'audio con il nome del file fornito
-    segments = transcribe_audio(path_to_recording)
-    with open(path_to_transcription, "w") as transcription_file: dump(segments, transcription_file)
-
-    # Restituisci il risultato della trascrizione al frontend
-    return jsonify({'transcription': segments, 'message' : "Trascrizione completata"})
-
-@app.route("/get_transcription", methods=["GET"])
-def get_transcription():
-    # Verifica se il parametro 'file_name' è presente nella richiesta
-    if (audio_file_name := request.json.get('file_name')) is None: return make_response(jsonify({'message' : 'Nome del file audio mancante'}), 400)
-
-    # Recupera il nome del file audio dalla richiesta
-    audio_file_name = Path(audio_file_name).stem
-    path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{audio_file_name}.json')
-
-    if not exists(path_to_transcription): return make_response(jsonify({'message' : 'Transcription does not exist'}), 400)
-    with open(path_to_transcription, "r") as transcription_file: segments = load(transcription_file)
-    
-    return jsonify({'transcription': segments, 'message' : 'Trascrizione trovata'})
-
-@app.route("/modify_thresholds", methods = ["POST"] )
-def modify_thresholds():
-    if (item := request.json.get('item')) is None: return make_response(jsonify({'message' : 'Item della scala non è stato specificato'}), 400)
+@app.route("/api/thresholds/<item>", methods = ["POST"] )
+def modify_threshold(item):
+    if item is None: return make_response(jsonify({'message' : 'Item della scala non è stato specificato'}), 400)
    
     try:
         strategy:Strategy = strategies[item]
@@ -72,33 +40,125 @@ def modify_thresholds():
     except ValueError as e:
         return make_response(jsonify({'message' : 'Pesi o soglie passati non sono corretti'}), 400)
 
+    return jsonify({'message' : f"threshold e pesi per {item} sono stati modificati"})
+
+@app.route("/api/thresholds", methods = ["POST"] )
+def modify_thresholds():
+    if (items := request.json["items"]) is None: return make_response(jsonify({'message' : 'Items della scala non sono stati specificati'}), 400)
+   
+    global strategies
+    cache = deepcopy(strategies)
+
+    for item, value in items.items():
+        try:
+            strategy:Strategy = strategies[item]
+            thresholds = value["thresholds"]
+            weights = value["weights"]
+
+            strategy.setValues(weights, thresholds)
+            with open(env["METRICS_THRESHOLDS"], "w") as file: dump(thresholds, file, indent=5)
+        except ValueError:
+            print(e)
+            strategies = cache
+            return make_response(jsonify({'message' : 'Pesi o soglie passati non sono corretti'}), 400)
+        except KeyError as e:
+            print(e)
+            strategies = cache
+            return make_response(jsonify({'message' : f'Pesi o soglie non sono quelli definiti per {item}'}), 400)
+        
     return jsonify({'message' : "thresholds sono stati modificati"})
 
-@app.route("/compute_item", methods = ["POST"] )
-def compute_scale_item():
-    if (strategy := request.json.get('item')) : return  make_response(jsonify({'message' : 'item non è specificato'}), 400)
-    if strategy not in strategies: return make_response(jsonify({'message' : 'item selezionato non esiste'}), 400)
-    if (response := get_transcription()).status_code != 200: return response
+############################ RECORDING ENDPOINTS ############################
 
-    scale_item = request.json['item']
+@app.route("/api/recording", methods=["PUT"])
+def upload_file():
+    # Verifica se il file è stato effettivamente caricato
+    if (file := request.files.get('file_name')) : return make_response(jsonify({'message' : 'Nessun file audio caricato'}), 400)
+    if (filename := file.filename) == '': return make_response(jsonify({'message' : 'Nessun file selezionato'}), 400)
+    
+    # Salva il file audio
+    file.save(join(env['RECORDINGS_FOLDER'], filename))
+    return jsonify({'message': 'File audio caricato con successo'})
+
+############################ TRANSCRIPTIONS ENDPOINTS ############################
+
+@app.route("/api/transcription/<file_name>", methods=["POST"])
+def start_transcription(file_name):
+    # Verifica se il parametro 'file_name' è presente nella richiesta
+    if file_name is None: return make_response(jsonify({'message' : 'Nome del file audio mancante'}), 400)
+    
+    # Recupera il file audio e avvia trascrizione
+    path_to_recording = join(env['RECORDINGS_FOLDER'], file_name)
+    path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{Path(file_name).stem}.json')
+
+    if not exists(path_to_recording): return make_response(jsonify({'message' : 'Registrazione non è stata caricata'}), 400)
+    if exists(path_to_transcription): return make_response(jsonify({'message' : 'La trascrizione è stata già creata'}), 400)
+    
+    # Esegui la trascrizione dell'audio con il nome del file fornito
+    segments = transcribe_audio(path_to_recording)
+    with open(path_to_transcription, "w") as transcription_file: dump(segments, transcription_file)
+
+    # Restituisci il risultato della trascrizione al frontend
+    return jsonify({'transcription': segments, 'message' : "Trascrizione completata"})
+
+@app.route("/api/transcription/<name>", methods=["GET"])
+def get_transcription(name):
+    # Verifica se il parametro 'file_name' è presente nella richiesta
+    if name is None: return make_response(jsonify({'message' : 'Nome del file audio mancante'}), 400)
+
+    # Recupera il nome del file audio dalla richiesta
+    audio_file_name = Path(name).stem
+    path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{audio_file_name}.json')
+
+    if not exists(path_to_transcription): return make_response(jsonify({'message' : 'Transcription does not exist'}), 400)
+    with open(path_to_transcription, "r") as transcription_file: segments = load(transcription_file)
+    
+    return jsonify({'transcription': segments, 'message' : 'Trascrizione trovata'})
+
+@app.route("/api/transcription/<name>/<strategy>", methods = ["GET"] )
+def compute_scale_item(name, strategy):
+    if strategy not in strategies: return make_response(jsonify({'message' : 'item selezionato non esiste'}), 400)
+    if (response := get_transcription(name)).status_code != 200: return response
+
     message, transcription = loads(response.data).values()
     
-    strategy:Strategy = strategies.get(scale_item) 
+    strategy:Strategy = strategies.get(strategy) 
     result = strategy.execute(transcription, "CLINICIAN", "PATIENT")  
 
-    return jsonify({'risultati' : result, 'message' : 'Computazione Terminata'})
+    return jsonify({'results' : result, 'message' : 'Computazione Terminata'})
 
-@app.route("/generate_report", methods = ["POST"] )
-def generate_report():
-    if (response := compute_scale_item()).status_code != 200: return response
+############################ TRANSCRIPTIONS ENDPOINTS ############################
+
+@app.route("/transcription/<name>/report/<strategy>", methods = ["GET"] )
+def generate_report(name, strategy):
+    if (response := compute_scale_item(name, strategy)).status_code != 200: return response
     
-    strategy = request.json['item']
-    score, byproducts = loads(response.data)
+    score, byproducts = loads(response.data)['results']
     path_to_file = Path(join(env["REPORT_TEMPLATES"], f'{strategy}.html')).as_posix()
 
     return render_template(path_to_file, score=score, **byproducts)
 
-@app.route("/add_feedback", methods = ["POST"] )
+@app.route("/transcription/<name>/report", methods = ["GET"] )
+def generate_full_report(name):
+    if (strategies := request.json["items"]) is None: return make_response(jsonify({'message' : 'item non sono stati specificati'}), 400)
+   
+    reports = []
+    for strategy in strategies:
+        if (response := compute_scale_item(name, strategy)).status_code != 200: return response
+    
+        score, byproducts = loads(response.data)['results']
+        path_to_file = Path(join(env["REPORT_TEMPLATES"], f'{strategy}.html')).as_posix()
+
+        content = render_template(path_to_file, score=score, **byproducts)
+        reports.append(content)
+
+    path_to_summary = Path(join(env["REPORT_TEMPLATES"], 'summary.html')).as_posix()
+    return render_template(path_to_summary, embedded_contents=reports)
+
+
+############################ FEEDBACKS ENDPOINTS ############################
+
+@app.route("/api/feedback", methods = ["POST"] )
 def feedback_addition():
     if (item_checked := request.json.get('item')) : return make_response(jsonify({'message' : 'item non è specificato'}), 400)
     if (response_first := request.json.get('first')) : return make_response(jsonify({'message' :'prima domanda non è stata riempita'}), 400)
@@ -130,13 +190,13 @@ def feedback_addition():
     return jsonify({'message':'Feedback aggiunto correttamente'})
 
 
+############################ MAIN SETUP ############################ 
+
 if __name__ == "__main__":
     with open(env["METRICS_THRESHOLDS"], "r") as config: metrics_options:dict[str, dict] = load(config)
     for x in Strategy.__subclasses__():
         weights, thresholds = metrics_options[underscore(x.__name__)].values()
         instance = x(**weights, **thresholds)
-        dict_obj = instance.__dict__
-        dict_obj.pop("schema")
 
         strategies[underscore(x.__name__)] = instance
 

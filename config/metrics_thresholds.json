@@ -67,7 +67,7 @@
 
         },
         "thresholds" : {
-
+            "similarity_threshold" : 0.3
         }
     }
 }
