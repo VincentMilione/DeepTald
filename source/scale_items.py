@@ -1,8 +1,8 @@
+from collections import namedtuple
 from itertools import groupby
+from operator import itemgetter
 from numpy import digitize
 from sentence_transformers import SentenceTransformer
-from torch import nn, tensor
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
 from sklearn.metrics.pairwise import cosine_similarity
 from abc import ABC, abstractmethod
 from cerberus import Validator
@@ -376,68 +376,33 @@ class NarrowThinking(Strategy):
             by products of the computation that might be of interest
         '''
         
-        threshold = 0.3
-        pairs_genertor = ((segments[i], segments[i+1]) for i in range(len(segments) - 1))
-        model = SentenceTransformer('efederici/sentence-BERTino')
+        topics = utils.topic_analysis(segments)
+        narrow_thoughts = 0
+        occurences = {}
+        answers_count = 0
 
-        # inizializzazione delle variabili per il conteggio degli argomenti
-        counter:int = 0
-        counter_question:int = 1
-        topics_dict = {(speaker_1, segments[0]["text"]): [segments[0]["text"]]}
-
-        # ricerca delle coppie di frasi simili
-        for previous_el, current_el in pairs_genertor:
-            # confronto la frase corrente con la successiva
-            last_topic = list(topics_dict.keys())[-1][-1]
-            current_speaker = current_el["speaker"]
-            current_clean_el = current_el["text"]
-            previous_clean_el = previous_el["text"]
-            counter_question = counter_question + 1 if current_speaker == speaker_1 else counter_question
-
-
-            sentence_embedding_current = model.encode([current_clean_el])
-            similarity_to_last_topic = cosine_similarity(sentence_embedding_current, model.encode([last_topic]))[0][0]
-            similarity = cosine_similarity(sentence_embedding_current, model.encode([previous_clean_el]))[0][0]
-
-            if (similarity >= threshold or similarity_to_last_topic >= threshold) and previous_clean_el in last_topic:
-                # se la similarità supera la soglia, aggiungo la frase corrente alla lista del topic corrispondente
-                new_sentence_embedding = model.encode([current_clean_el])
-                keys_list = list(topics_dict.keys())
-
-                for initiator, key  in keys_list:
-                    similarity = cosine_similarity(new_sentence_embedding, model.encode([key]))[0][0]
-
-                    if similarity >= threshold: topics_dict[(initiator, key)].append(current_clean_el)
-            else:
-                # se la similarità è inferiore alla soglia, cerco prima se la frase corrente appartiene ad un topic esistente
-                related = False
-                referenced_topic_initiator = None
-                key_list = list(topics_dict.keys())
-                keys_gen = ((initiator, key) for (initiator, key) in key_list if not related)
-                new_sentence_embedding = model.encode([current_clean_el])
-
-                for initiator, key in keys_gen:
-
-                    similarity = cosine_similarity(new_sentence_embedding, model.encode([key]))[0][0]
-
-                    if similarity >= threshold:
-                        # se la frase corrente appartiene ad un topic esistente, la aggiungo alla lista del topic
-                        topics_dict[(initiator, key)].append(current_clean_el )
-                        referenced_topic_initiator = initiator
-                        related = True
-
-                # se la frase corrente non appartiene ad alcun topic esistente, creo un nuovo topic con la frase come chiave
-                if not related: topics_dict[(current_speaker, current_clean_el)] = [current_clean_el]; referenced_topic_initiator = current_speaker
-                # se il topic su cui ritorna il paziente è generato da lui allora incrementa il contatore
-                counter = counter + 1 if referenced_topic_initiator and referenced_topic_initiator == speaker_2 else counter
+        for topic, related_items in topics.items():
         
-        if counter_question == 1: raise RuntimeError("conversation is too small to evaluate")
-        score = (counter) / (counter_question - 1)
-        normalized_score = round(score * 4)
+            lst = [topic] + related_items
+            answers_count = answers_count + len([answer for answer in lst if answer.speaker == speaker_2])
+            consecutives = [list(map(itemgetter(1), g)) for k, g in groupby(enumerate(lst), lambda item: item[0] - item[1][0])]
 
-        score = 4 if normalized_score > 4 else normalized_score
+            if not topic.speaker == speaker_2: continue
 
-        return score, dict_of( counter_question, topics_dict, counter )
+            for portion in consecutives:
+                speaker_consecutives = [list(group) for curr_speaker, group in groupby(portion, key=lambda x: x[1])]
+                first_block = speaker_consecutives[0]
+                if first_block[0].speaker == speaker_2:
+                    narrow_thoughts += len(first_block)
+                    occurences.setdefault(topic, []).extend(first_block)
+
+
+        topics = {key.text : [segment.text for segment in value] for key, value in topics.items()}
+        occurences = {key.text : [segment.text for segment in value] for key, value in occurences.items()}
+
+        score = round(4 * (narrow_thoughts / (answers_count)))
+
+        return score, dict_of( topics, occurences, answers_count )
 
 class Perseverance(Strategy): 
     '''
@@ -474,92 +439,38 @@ class Perseverance(Strategy):
             by products of the computation that might be of interest
         '''
 
-        corpus_cleaned = [segment["text"] for segment in segments]
-        similarity_threshold = 0.3
+        topics = utils.topic_analysis(segments)
+        occurences = {}
+        counters = { topic : (0, 0) for topic in topics.keys()  }
+        answers_count = 0
 
-        model = SentenceTransformer('efederici/sentence-BERTino', tokenizer_kwargs={ "clean_up_tokenization_spaces" : True})
-        sentence_embeddings = model.encode(corpus_cleaned)
+        for topic, related_items in topics.items():
+            lst = [topic] + related_items
+            answers_count = answers_count + len([answer for answer in lst if answer.speaker == speaker_2])
+            consecutives = [list(map(itemgetter(1), g)) for k, g in groupby(enumerate(lst), lambda item: item[0] - item[1].index)]
 
+            first = consecutives.pop(0)
 
-        # inizializzazione delle variabili per il conteggio degli argomenti
-        counter = 0
-        topics_dict = {}
-        counter_question = 0
-        topics_dict = {corpus_cleaned[0]: [corpus_cleaned[0]]}
+            for portion in consecutives:
+                speaker_consecutives = [list(group) for curr_speaker, group in groupby(portion, key=lambda x: x[1])]
+                first_block = speaker_consecutives[0]
+                if not first_block[0].speaker == speaker_1:
+                    
+                    perseverances = len(first_block)
+                    answers_to_ommit = len([answer for answer in first if answer.speaker == speaker_2])
 
-        # ricerca delle coppie di frasi simili
-        for i in range(len(corpus_cleaned) - 1):
-            #print(corpus[i] + '-' + corpus[i+1])
-            # confronto la frase corrente con la successiva
+                    counters[topic] = (answers_to_ommit, perseverances)
+                    occurences.setdefault(topic, []).extend(first_block)
 
-            if segments[i]["speaker"] == speaker_1:
-                counter_question += 1
-
-            similarity = cosine_similarity([sentence_embeddings[i]], [sentence_embeddings[i+1]])[0][0]
-            #print('1:',corpus_cleaned[i],'2:',corpus_cleaned[i+1],'Simil: ',similarity)
-
-            last_topic = list(topics_dict.keys())[-1]
-            #last_topic_sentences = topics_dict[last_topic]
-
-            sentence_embedding_current = model.encode([corpus_cleaned[i+1]])
-
-            similarity_1 = cosine_similarity(sentence_embedding_current, model.encode([last_topic]))[0][0]
-
-            #print('1*:',corpus_cleaned[i+1],'2*:',last_topic,'Simil*: ',similarity_1)
-
-            if similarity >= similarity_threshold or similarity_1 >= similarity_threshold:
-                # se la similarità supera la soglia, aggiungo la frase corrente alla lista del topic corrispondente
-                new_sentence_embedding = model.encode([corpus_cleaned[i+1]])
-                keys_list = list(topics_dict.keys())
-                for key in keys_list:
-                    similarity = cosine_similarity(new_sentence_embedding, model.encode([key]))[0][0]
-
-                    if similarity >= similarity_threshold:
-                        topics_dict[key].append(corpus_cleaned[i+1])
-
-            else:
-                # se la similarità è inferiore alla soglia, cerco prima se la frase corrente appartiene ad un topic esistente
-                new_sentence_embedding = model.encode([corpus_cleaned[i+1]])
-                #print('Sono nell\'else', corpus[i+1])
-                keys_list = list(topics_dict.keys())
-                for key in keys_list:
-
-                    similarity = cosine_similarity(new_sentence_embedding, model.encode([key]))[0][0]
-                    #print("Frase 1:",corpus_cleaned[i+1]," Frase 2:",key," Similarity:",similarity)
-
-
-                    if similarity >= similarity_threshold:
-                        # se la frase corrente appartiene ad un topic esistente, la aggiungo alla lista del topic ed incremento il counter per indicare che c'è stata perseveranza (ritorno ad un argomento trattato in precedenza)
-
-                        #print("Faccio l'append della frase", corpus[i+1])
-                        topics_dict[key].append(corpus_cleaned[i+1] + ' ->  +1')
-                        #print('Sono nell\'if dentro l\'else', corpus[i+1])
-                        if segments[i + 1]["speaker"] == speaker_1: 
-                            # se la frase corrente è una domanda, non la considero come ritorno al vecchio argomento
-                            pass
-                        else:
-                            #print('Questa è la frase che incrementa il counter:', corpus_cleaned[i+1])
-                            counter = counter + 1
-                            #print(counter)
-                            break
-
-                    else:
-
-                        # se la frase corrente non appartiene ad alcun topic esistente, creo un nuovo topic con la frase come chiave
-                        if key == keys_list[-1]:
-                            new_topic = corpus_cleaned[i+1]
-                            topics_dict[new_topic] = [corpus_cleaned[i+1]]
-                            #print("New topic")    
-                            #print('Sono nell\'else dentro l\'if', corpus[i+1])
-                        else:
-                            continue
+        topics = {key.text : [segment.text for segment in value] for key, value in topics.items()}
+        occurences = {key.text : [segment.text for segment in value] for key, value in occurences.items()}
         
-        if counter_question == 1: raise RuntimeError("conversation is too small to evaluate")
-        final_score = (counter) / (counter_question - 1)
-        intermediate_score = final_score * 4
-        score = 4 if intermediate_score > 4 else round(intermediate_score)        
+        i = sum([answers_to_ommit for answers_to_ommit, perseverance in counters.values()])
+        perseverances = sum([perseverance for answers_to_ommit, perseverance in counters.values()])
+
+        score = round(4 * (perseverances / (answers_count - i)))         
          
-        return score, dict_of(counter_question, topics_dict, counter)
+        return score, dict_of(answers_count, topics, occurences)
 
 class PressureToSpeech(Strategy):
     '''
@@ -652,116 +563,40 @@ class Rumination(Strategy):
         byproduct : dict
             by products of the computation that might be of interest
         '''
-        corpus_cleaned = [segment["text"] for segment in segments]
+        item = namedtuple('item', ['index', 'speaker', 'text', 'sentiment'])
+        topics = { item(*key, utils.sentence_sentiment_analysis(key.text)) : 
+                  [ item(*sentence, utils.sentence_sentiment_analysis(sentence.text)) for sentence in value] 
+                  for key, value in utils.topic_analysis(segments).items()}
+        counters = { topic : (0, 0) for topic in topics.keys()  }
+        occurences = {}
+        answers_count = 0
 
-        #metodo per la verifica del sentiment del paziente
-        def verifyNegativity(sentence):
-            tokenizer = AutoTokenizer.from_pretrained("neuraly/bert-base-italian-cased-sentiment")
-            model = AutoModelForSequenceClassification.from_pretrained("neuraly/bert-base-italian-cased-sentiment")
-            input_ids = tokenizer.encode(sentence, add_special_tokens=True)
-            
-            tensor_val = tensor(input_ids).long()
-            tensor_val = tensor_val.unsqueeze(0)
-            logits = model(tensor_val).logits
-            proba = nn.functional.softmax(logits, dim=1)
-            negative, neutral, positive = proba[0]
-
-            max_value_sentiment = max(negative.item(),neutral.item(),positive.item())
-
-            if max_value_sentiment == negative.item():
-                    result = "Negative"
-                    #counter_negative_sentence += 1
-            elif max_value_sentiment == neutral.item():
-                    result = "Neutral"
-            else:
-                    result = "Positive"
-
-            return result
+        for topic, related_items in topics.items():
+            lst = [topic] + related_items
+            answers_count = answers_count + len([answer for answer in lst if answer.speaker == speaker_2])
+            consecutives = [list(map(itemgetter(1), g)) for k, g in groupby(enumerate(lst), lambda item: item[0] - item[1].index)]
         
-        model = SentenceTransformer('efederici/sentence-BERTino')
-        sentence_embeddings = model.encode(corpus_cleaned)
-
-        # impostazione di una soglia per la similarità
-        threshold = 0.3
-
-        # inizializzazione delle variabili per il conteggio degli argomenti
-        counter = 0
-        topics_dict = {}
-        counter_question = 0
-        #previous_counter_value = 0
-        sentiment_dict = {}
-
-
-        topics_dict = {corpus_cleaned[0]: [corpus_cleaned[0]]}
-
-        sentiment_first_phrase = verifyNegativity(corpus_cleaned[0])
-        sentiment_dict[corpus_cleaned[0]] = sentiment_first_phrase
-
-        # ricerca delle coppie di frasi simili
-        for i in range(len(corpus_cleaned) - 1):
-
-            sentiment_1 = verifyNegativity(corpus_cleaned[i+1])
-            sentiment_dict[corpus_cleaned[i+1]] = sentiment_1
-
-            if segments[i]["speaker"] == speaker_1:
-                counter_question += 1
-
-            similarity = cosine_similarity([sentence_embeddings[i]], [sentence_embeddings[i+1]])[0][0]
-            last_topic = list(topics_dict.keys())[-1]
-            sentence_embedding_current = model.encode([corpus_cleaned[i+1]])
-
-            similarity_1 = cosine_similarity(sentence_embedding_current, model.encode([last_topic]))[0][0]
-
-            if similarity >= threshold or similarity_1 >= threshold: 
-                # se la similarità supera la soglia, aggiungo la frase corrente alla lista del topic corrispondente
-                new_sentence_embedding = model.encode([corpus_cleaned[i+1]])
-                keys_list = list(topics_dict.keys())
-                for key in keys_list:
-                    similarity = cosine_similarity(new_sentence_embedding, model.encode([key]))[0][0]
-
-                    if similarity >= threshold:
-                        topics_dict[key].append(corpus_cleaned[i+1])
-                #Se ho identificato una frase che incrementa il counter e la frase subito successiva a sua volta somiglia a quella precedente, allora incremento nuovamente il counter direttamente qui        
-            else:
-                # se la similarità è inferiore alla soglia, cerco prima se la frase corrente appartiene ad un topic esistente
-                new_sentence_embedding = model.encode([corpus_cleaned[i+1]])
-                keys_list = list(topics_dict.keys())
-
-                sentiment = verifyNegativity(corpus_cleaned[i+1])
-
-                for key in keys_list:
-                    topic_sentence = topics_dict[key][1] # Prima frase associata alla chiave
-                    topic_sentence_embedding = model.encode([topic_sentence])
-
-                    similarity_with_key = cosine_similarity(new_sentence_embedding, model.encode([key]))[0][0]
-                    similarity_with_topic_sentence = cosine_similarity(new_sentence_embedding, topic_sentence_embedding)[0][0]
-
-                    if (similarity_with_key >= threshold and sentiment == 'Negative') or (similarity_with_topic_sentence >= threshold and sentiment == 'Negative'):
-                        # se la frase corrente appartiene ad un topic esistente, la aggiungo alla lista del topic ed incremento il counter per indicare che c'è stata perseveranza (ritorno ad un argomento trattato in precedenza)
-                        topics_dict[key].append(corpus_cleaned[i+1] + ' ->  +1')
-                        
-                        if segments[i+1]["speaker"] == speaker_1: 
-                            # se la frase corrente è una domanda dello SPEAKER 1 (medico), non la considero come ritorno al vecchio argomento
-                            pass
-                        else:
-                            counter = counter + 1
-                            break
-
-                    else:
-
-                        # se la frase corrente non appartiene ad alcun topic esistente, creo un nuovo topic con la frase come chiave
-                        if key == keys_list[-1]:
-                            new_topic = corpus_cleaned[i+1]
-                            topics_dict[new_topic] = [corpus_cleaned[i+1]]
-                        else:
-                            continue
+            first = consecutives.pop(0)
         
-        if counter_question == 1: raise RuntimeError("conversation is too small to evaluate")
-        final_score = (counter) / (counter_question - 1)
-        intermediate_score = final_score * 4
-        score = 4 if intermediate_score > 4 else round(intermediate_score)    
-
-        return score, dict_of(counter_question, counter, topics_dict, sentiment_dict)
+            for portion in consecutives:
+                speaker_consecutives = [list(group) for curr_speaker, group in groupby(portion, key=lambda x: x[1])]
+                first_block = speaker_consecutives[0]
+                if not first_block[0].speaker == speaker_1:
+                
+                    ruminations = [sentence for sentence in first_block if sentence.sentiment == "Negative"]
+                    answers_to_ommit = len([answer for answer in first if answer.speaker == speaker_2])
+                    counters[topic] = (answers_to_ommit, len(ruminations))
+        
+                    occurences.setdefault(topic, []).extend(ruminations)
+        
+        topics = {key.text : [segment.text for segment in value] for key, value in topics.items()}
+        occurences = {key.text : [segment.text for segment in value] for key, value in occurences.items()}
+        
+        i = sum([answers_to_ommit for answers_to_ommit, ruminations in counters.values()])
+        ruminations = sum([ruminations for answers_to_ommit, ruminations in counters.values()])
+        
+        score = round(4 * (ruminations / (answers_count - i)))
+        return score, dict_of(answers_count, topics, occurences)
 
 class Tangentiality(Strategy):
         def __init__(self, similarity_threshold:float) -> None:

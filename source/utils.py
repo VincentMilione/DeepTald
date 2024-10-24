@@ -1,3 +1,9 @@
+from collections import namedtuple
+from sentence_transformers import SentenceTransformer
+from sklearn.metrics.pairwise import cosine_similarity
+from torch import nn, tensor
+from transformers import AutoTokenizer, AutoModelForSequenceClassification
+
 def counter_interruption(segments, speaker_1, speaker_2):
 
   interruption_count = 0
@@ -104,3 +110,60 @@ def pause_time_between_words(segments, speaker):
                 last_end_time_speaker1 = end_time
     
     return total_pause_time_speaker1
+
+def topic_analysis(segments, similarity_threshold = 0.3):
+    item = namedtuple('item', ['index', 'speaker', 'text'])
+    model = SentenceTransformer('efederici/sentence-BERTino', tokenizer_kwargs={ "clean_up_tokenization_spaces" : True})
+    embeddings = [[embedding] for embedding in model.encode([segment["text"] for segment in segments])]
+    similarity = lambda x, y : cosine_similarity(x, y)
+    condition = lambda current, others : current >= similarity_threshold or any([cosine >= similarity_threshold for cosine in others])
+    list_iterator = ((index, segment['speaker'], segment['text']) for index, segment in enumerate(segments))
+    list_similarity = lambda lst, i: (similarity(curr_embedding, embeddings[index])[0][0].item() 
+                        for index, speaker, argument in lst[i:])
+
+    last_topic = list_iterator.__next__()
+    topics = {item(*last_topic) : []}
+    
+    for curr_index, curr_segment_speaker, curr_segment_text in list_iterator:
+        last_topic_sentences, (lst_index, lst_topic_initiator, lst_topic_key) = topics[last_topic], last_topic
+        curr_embedding = embeddings[curr_index]
+        last_topic_embedding = embeddings[lst_index]
+
+        sim_last_topic = similarity(curr_embedding, last_topic_embedding)[0][0].item()        
+        sim_previous = list(list_similarity(last_topic_sentences, -1))
+        sim_other_topics = (((index, speaker, argument), similarity(curr_embedding, embeddings[index]), list_similarity(lst, -1)) 
+                            for (index, speaker, argument), lst in topics.items())
+    
+        #Caso 1: la frase corrente ha a che fare con l'ultimo argomento
+        if condition(sim_last_topic, sim_previous):
+            topics[last_topic].append(item(curr_index, curr_segment_speaker, curr_segment_text))
+        #Caso 2: La frase corrente ha a che fare con un argomento precedente
+        elif len(sim_another_topic := {key : [similarity] + list(similarities) 
+                                       for key, similarity, similarities in sim_other_topics 
+                                       if condition(similarity, similarities)}) > 0:
+            
+            #prendere l'argomento con più elevata similarità
+            last_topic = max(sim_another_topic, key=lambda k: max(sim_another_topic[k]))
+            topics[last_topic].append(item(curr_index, curr_segment_speaker, curr_segment_text))
+        #Caso 3: La frase non ha a che fare con nessuno degli argomenti discussi
+        else:
+            last_topic = item(curr_index, curr_segment_speaker, curr_segment_text)
+            topics[last_topic] = [] 
+
+    return topics
+
+def sentence_sentiment_analysis(sentence)->str:
+    tokenizer = AutoTokenizer.from_pretrained("neuraly/bert-base-italian-cased-sentiment")
+    model = AutoModelForSequenceClassification.from_pretrained("neuraly/bert-base-italian-cased-sentiment")
+    input_ids = tokenizer.encode(sentence, add_special_tokens=True)
+            
+    tensor_val = tensor(input_ids).long()
+    tensor_val = tensor_val.unsqueeze(0)
+    logits = model(tensor_val).logits
+    proba = nn.functional.softmax(logits, dim=1)
+    negative, neutral, positive = proba[0]
+
+    sentiment_scores = {'Negative': negative.item(), 'Neutral': neutral.item(), 'Positive': positive.item()}
+    result = max(sentiment_scores, key=sentiment_scores.get)
+
+    return result
