@@ -1,12 +1,14 @@
 from collections import namedtuple
-from itertools import groupby
+from itertools import groupby, chain
 from operator import itemgetter
 from numpy import digitize
 from sentence_transformers import SentenceTransformer
+from transformers import AutoTokenizer, AutoModelForCausalLM
 from sklearn.metrics.pairwise import cosine_similarity
 from abc import ABC, abstractmethod
 from cerberus import Validator
 from sorcery import dict_of
+from torch.nn import functional as F
 from schemas import *
 import utils
 
@@ -270,19 +272,8 @@ class LossOfThought(Strategy):
     A class to implement strategy to compute Loss of Thought item
     '''
 
-    def __init__(self, pause_threshold:float, min_num_pause:int, max_num_pause:int) -> None:
-        """
-        Parameters
-        ----------
-        pause_threshold : float
-            the expected pause in between words
-        min_num_pause : int
-            the minimum expected number of pauses taken
-        max_num_pause : int
-            the maximum expected number of pauses taken  
-        """
-        
-        thresholds = dict_of(pause_threshold, min_num_pause, max_num_pause)
+    def __init__(self) -> None:
+        thresholds = dict_of(threshold_next_token = 0.2)
         super().__init__(loss_of_thought_schema, {}, thresholds)
     
     def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
@@ -294,8 +285,10 @@ class LossOfThought(Strategy):
 
         This algorithm computes a score for Loss of Thought item on speaker_2 by
         considering the single factor number of pauses. 
-        The number of pauses is computed by summing all pauses in between
-        speaker_2 spoken words that are over pause_threshold parameter. 
+        The number of pauses is computed by means of next token prediction on each
+        speaker_2 response and semantic similarity on speaker_1 questions. If the 
+        next predicted token is not a end of sentence (.) or the next speaker_1 question
+        is similar to TALD manual follow up questions then a rupture has occured.  
         
         Parameters
         ----------
@@ -314,31 +307,39 @@ class LossOfThought(Strategy):
             by products of the computation that might be of interest
         '''
 
-        pause_threshold, min_num_pause, max_num_pause = self.thresholds.values()
-        segmenti_paziente = [obj["words"] for obj in segments if obj ["speaker"] == speaker_2] 
-        identified = []
-        counter = 0 
+        threshold_next_token = self.thresholds['threshold_next_token']
+        clinician_segments = [list(group) for curr_speaker, group in groupby(segments, key=lambda x: x["speaker"]) if curr_speaker == speaker_1]
+        patient_segments = [list(group) for curr_speaker, group in groupby(segments, key=lambda x: x["speaker"]) if curr_speaker == speaker_2]
+        conversation = zip(patient_segments, clinician_segments[1:])
 
-        for words in segmenti_paziente:
-            if not words: continue
+        tokenizer = AutoTokenizer.from_pretrained("GroNLP/gpt2-small-italian")
+        llm = AutoModelForCausalLM.from_pretrained("GroNLP/gpt2-small-italian")
 
-            word_iter = words.__iter__()
-            parola = word_iter.__next__()
-            inital_time = parola["end"]
+        vuoti = 0
+        detected = []
 
-            for parola_new in word_iter:
-                start_time = parola_new["start"]
-                end_time = parola_new["end"]
+        for speaker_1_segments, speaker_2_segments in conversation:
+            input_text = " ".join([segment['text'].strip() for segment in speaker_1_segments])
+            inputs = tokenizer(input_text, return_tensors="pt")
 
-                if start_time - inital_time > pause_threshold: 
-                    counter = counter + 1
-                    identified.append({"segment": sum(words), "word": parola_new})
-                inital_time = end_time
+            outputs = llm(**inputs)
+            logits = outputs.logits
+            last_token_logits = logits[:, -2, :]
 
-        norm_score = round((counter - min_num_pause) / (max_num_pause - min_num_pause) * 4)
-        score = 4 if norm_score > 4 else 0 if norm_score < 0 else norm_score
+            probs = F.softmax(last_token_logits, dim=-1)
 
-        return score, dict_of(identified)
+            eos_tokens = ["."]
+            eos_token_ids = [tokenizer.convert_tokens_to_ids(eos_token) for eos_token in eos_tokens]
+            eos_token_probs = [probs[0, eos_token_id].item() for eos_token_id in eos_token_ids]
+            flags = [eos_token_prob > threshold_next_token for eos_token_prob in eos_token_probs]
+
+            if (not any(flags)):
+                vuoti = vuoti + 1
+                detected += [speaker_1_segments]
+
+        score = (4 * (vuoti / len(patient_segments)))
+
+        return score, dict_of(detected)
 
 class NarrowThinking(Strategy):
     '''
@@ -392,6 +393,7 @@ class NarrowThinking(Strategy):
             for portion in consecutives:
                 speaker_consecutives = [list(group) for curr_speaker, group in groupby(portion, key=lambda x: x[1])]
                 first_block = speaker_consecutives[0]
+
                 if first_block[0].speaker == speaker_2:
                     narrow_thoughts += len(first_block)
                     occurences.setdefault(topic, []).extend(first_block)
@@ -408,8 +410,9 @@ class Perseverance(Strategy):
     '''
     A class to implement strategy to compute Perseverance item
     '''
-    def __init__(self) -> None:
-        super().__init__(perseverance_schema, {}, {})
+    def __init__(self, cutoff:int) -> None:
+        thresholds = dict_of(cutoff)
+        super().__init__(perseverance_schema, {}, thresholds)
 
     def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
         '''
@@ -442,25 +445,27 @@ class Perseverance(Strategy):
         topics = utils.topic_analysis(segments)
         occurences = {}
         counters = { topic : (0, 0) for topic in topics.keys()  }
-        answers_count = 0
+        cutoff = self.thresholds['cutoff']
+        answers_count = sum([1 for segment in segments if segment['speaker'] == speaker_2]) 
 
         for topic, related_items in topics.items():
             lst = [topic] + related_items
-            answers_count = answers_count + len([answer for answer in lst if answer.speaker == speaker_2])
             consecutives = [list(map(itemgetter(1), g)) for k, g in groupby(enumerate(lst), lambda item: item[0] - item[1].index)]
-
             first = consecutives.pop(0)
 
-            for portion in consecutives:
-                speaker_consecutives = [list(group) for curr_speaker, group in groupby(portion, key=lambda x: x[1])]
-                first_block = speaker_consecutives[0]
-                if not first_block[0].speaker == speaker_1:
-                    
-                    perseverances = len(first_block)
-                    answers_to_ommit = len([answer for answer in first if answer.speaker == speaker_2])
+            first_consecutives = [
+                (first_group := next(((curr_speaker, list(group)) for curr_speaker, group in groupby(portion, key=lambda x: x[1])), ('Uknown', [])))
+                for portion in consecutives
+                if portion
+            ]
+            first_consecutives = [lst for curr_speaker, lst in first_consecutives if curr_speaker == speaker_2]
+            
+            if len(first_consecutives) >= cutoff:
+                perseverances = sum(len(lst) for lst in first_consecutives)
+                answers_to_ommit = len([answer for answer in first if answer.speaker == speaker_2])
 
-                    counters[topic] = (answers_to_ommit, perseverances)
-                    occurences.setdefault(topic, []).extend(first_block)
+                counters[topic] = (answers_to_ommit, perseverances)
+                occurences.setdefault(topic, []).extend(chain(*first_consecutives))
 
         topics = {key.text : [segment.text for segment in value] for key, value in topics.items()}
         occurences = {key.text : [segment.text for segment in value] for key, value in occurences.items()}
@@ -599,8 +604,8 @@ class Rumination(Strategy):
         return score, dict_of(answers_count, topics, occurences)
 
 class Tangentiality(Strategy):
-        def __init__(self, similarity_threshold:float) -> None:
-            thresholds = dict_of(similarity_threshold)
+        def __init__(self) -> None:
+            thresholds = dict_of(similarity_threshold=0.3)
             super.__init__(tangentiality_schema, {}, thresholds)
 
         def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
