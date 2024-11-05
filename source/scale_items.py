@@ -606,7 +606,8 @@ class Rumination(Strategy):
 class Tangentiality(Strategy):
         def __init__(self) -> None:
             thresholds = dict_of(similarity_threshold=0.3)
-            super.__init__(tangentiality_schema, {}, thresholds)
+            print(thresholds, type(thresholds))
+            super().__init__(tangentiality_schema, {}, thresholds)
 
         def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
             #Riorganizza il corpus in una lista di coppie (domanda clinico, risposte paziente)
