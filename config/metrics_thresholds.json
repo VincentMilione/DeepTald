@@ -14,7 +14,7 @@
 
         },
         "thresholds" : {
-            
+            "cutoff" : 3
         }
     },
     "slowed_thinking" : {
@@ -27,24 +27,6 @@
             "max_value_response_time" : 2 
         }
     },
-    "loss_of_thought" : {
-        "weights" : {
-
-        },
-        "thresholds" : {
-            "pause_threshold": 2.0,
-            "min_num_pause" : 0,
-            "max_num_pause" : 10
-        }
-    },
-    "narrow_thinking" : {
-        "weights" : {
-
-        },
-        "thresholds" : {
-
-        }
-    },
     "pressure_to_speech" : {
         "weights" : {
 
@@ -52,22 +34,6 @@
         "thresholds" : {
             "min_num_per_min" : 80,
             "max_num_per_min" : 150 
-        }
-    },
-    "rumination" : {
-        "weights" : {
-
-        },
-        "thresholds" : {
-
-        }
-    },
-    "tangentiality" : {
-        "weights" : {
-
-        },
-        "thresholds" : {
-
         }
     }
 }

@@ -1,4 +1,4 @@
-from scale_items import LossOfThought
+from source.scale_items import LossOfThought
 from pytest import fixture, raises
 from json import load
 
@@ -37,7 +37,7 @@ def transcription_2():
         return load(fp)
 
 def test_01():
-    scale_item = LossOfThought(0.5, 0, 2)
+    scale_item = LossOfThought()
     with raises(ValueError):
         scale_item.execute([], "CLINICIAN", "PATIENT")
     
@@ -46,29 +46,28 @@ def test_01():
     
 
 def test_02():
-    with raises(ValueError):
-        LossOfThought(-1, 0, 2)
+    pass
 
 def test_03(transcription_1):
-    scale_item = LossOfThought(0.5, 0, 2)
-    result = scale_item.execute(transcription_1, "CLINICIAN", "PATIENT")
+    scale_item = LossOfThought()
+    result, byproduct = scale_item.execute(transcription_1, "CLINICIAN", "PATIENT")
 
     assert result == 0
 
 def test_04(transcription_1):
-    scale_item = LossOfThought(3.1, 0, 2)
-    result = scale_item.execute(transcription_1, "CLINICIAN", "PATIENT")
+    scale_item = LossOfThought()
+    result, byproduct = scale_item.execute(transcription_1, "CLINICIAN", "PATIENT")
 
     assert result == 0
 
 def test_05(transcription_2):
-    scale_item = LossOfThought(0.5, 0, 2)
-    result = scale_item.execute(transcription_2, "CLINICIAN", "PATIENT")
+    scale_item = LossOfThought()
+    result, byproduct = scale_item.execute(transcription_2, "CLINICIAN", "PATIENT")
 
     assert result == 0
 
 def test_06(transcription_2):
-    scale_item = LossOfThought(3.1, 0, 2)
-    result = scale_item.execute(transcription_2, "CLINICIAN", "PATIENT")
+    scale_item = LossOfThought()
+    result, byproduct = scale_item.execute(transcription_2, "CLINICIAN", "PATIENT")
 
     assert result == 0
