@@ -52,9 +52,9 @@ perseverance_schema = {
             'thresholds': {
                 'type': 'dict',
                 'keysrules': {
-                    'allowed': ['similarity_threshold']
+                    'allowed': ['cutoff']
                 },
-                'valuesrules': {'type': 'float', 'min': 0, 'max': 1},
+                'valuesrules': {'type': 'integer', 'min': 0},
                 'required': True
             }
         }
@@ -88,14 +88,43 @@ loss_of_thought_schema = {
             'thresholds': {
                 'type': 'dict',
                 'keysrules': {
-                    'allowed': ['pause_threshold','min_num_pause', 'max_num_pause']
+                    'allowed': ['threshold_next_token']
                 },
-                'valuesrules': {'min': 0},
+                'valuesrules': {'min': 0, 'max': 1.0},
                 'required': True,
-                'check_with': lambda field, value, error: value['min_num_pause'] < value['max_num_pause'] 
-                or error(field, 'Threshold min_num_per_min must be less than max_num_per_min')
             }
         }
 
-rumination_schema = perseverance_schema
-narrow_thinking_schema = perseverance_schema
+tangentiality_schema = {
+            'weights': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': []
+                }
+            },
+            'thresholds': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['similarity_threshold']
+                },
+                'valuesrules': {'min': 0, 'max': 1},
+                'required': True
+            }
+        }
+
+rumination_schema = {
+            'weights': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': []
+                },
+            },
+            'thresholds': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': []
+                }
+            }
+        }
+
+narrow_thinking_schema = rumination_schema
