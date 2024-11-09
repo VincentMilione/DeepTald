@@ -39,7 +39,8 @@ def modify_threshold(item):
         with open(env["METRICS_THRESHOLDS"], "w") as file: dump(thresholds, file, indent=5)
     except ValueError as e:
         return make_response(jsonify({'message' : 'Pesi o soglie passati non sono corretti'}), 400)
-
+    except KeyError as key:
+        return make_response(jsonify({'message' : 'strategia non è modificabile'}), 400)
     return jsonify({'message' : f"threshold e pesi per {item} sono stati modificati"})
 
 @app.route("/api/thresholds", methods = ["POST"] )
@@ -195,7 +196,7 @@ def feedback_addition():
 if __name__ == "__main__":
     with open(env["METRICS_THRESHOLDS"], "r") as config: metrics_options:dict[str, dict] = load(config)
     for x in Strategy.__subclasses__():
-        weights, thresholds = metrics_options[underscore(x.__name__)].values()
+        weights, thresholds = metrics_options.get(underscore(x.__name__), {"weights" : {}, "thresholds" : {}}).values()
         instance = x(**weights, **thresholds)
 
         strategies[underscore(x.__name__)] = instance

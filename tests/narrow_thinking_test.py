@@ -37,10 +37,10 @@ def test_02(transcription_1):
     scale_item = NarrowThinking()
     score, byproduct  =  scale_item.execute(transcription_1, "CLINICIAN", "PATIENT")
 
-    assert byproduct["counter"] == 0
+    assert sum([len(values) for key, values in byproduct["occurences"].items()])== 0
 
 def test_03(transcription_2):
     scale_item = NarrowThinking()
     score, byproduct  =  scale_item.execute(transcription_2, "CLINICIAN", "PATIENT")
 
-    assert byproduct["counter"] == 3
+    assert sum([len(values) for key, values in byproduct["occurences"].items()]) == 3

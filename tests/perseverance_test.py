@@ -26,7 +26,7 @@ def transcription_2():
         return load(fp)
 
 def test_01():
-    scale_item = Perseverance()
+    scale_item = Perseverance(0)
 
     with raises(ValueError):
         scale_item.execute(None, "CLINICIAN", "PATIENT")
@@ -35,14 +35,14 @@ def test_01():
         scale_item.execute([], "CLINICIAN", "PATIENT")
 
 def test_02(transcription_1):
-    scale_item = Perseverance()
+    scale_item = Perseverance(0)
 
     score, byproduct = scale_item.execute(transcription_1, "CLINICIAN", "PATIENT")
     assert score == 0
 
 def test_03(transcription_2):
-    scale_item = Perseverance()
+    scale_item = Perseverance(0)
 
     score, byproduct = scale_item.execute(transcription_2, "CLINICIAN", "PATIENT")
     assert score == 4
-    assert byproduct["counter"] == 2
+    assert sum([len(values) for key, values in byproduct["occurences"].items()]) == 2
