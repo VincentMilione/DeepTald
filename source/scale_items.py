@@ -312,32 +312,34 @@ class LossOfThought(Strategy):
         patient_segments = [list(group) for curr_speaker, group in groupby(segments, key=lambda x: x["speaker"]) if curr_speaker == speaker_2]
         conversation = zip(patient_segments, clinician_segments[1:])
 
-        tokenizer = AutoTokenizer.from_pretrained("GroNLP/gpt2-small-italian")
+        tokenizer = AutoTokenizer.from_pretrained("GroNLP/gpt2-small-italian", clean_up_tokenization_spaces=True)
         llm = AutoModelForCausalLM.from_pretrained("GroNLP/gpt2-small-italian")
 
         vuoti = 0
         detected = []
+        punctuations = ['.', '!', '?', ';']
 
         for speaker_1_segments, speaker_2_segments in conversation:
             input_text = " ".join([segment['text'].strip() for segment in speaker_1_segments])
+            ends_with_punctuation = any(input_text.endswith(punctuation) for punctuation in punctuations) 
             inputs = tokenizer(input_text, return_tensors="pt")
 
             outputs = llm(**inputs)
             logits = outputs.logits
-            last_token_logits = logits[:, -2, :]
-
+            last_token_logits = logits[:, -2, :] if ends_with_punctuation else logits[:, -1, :]
+ 
             probs = F.softmax(last_token_logits, dim=-1)
 
             eos_tokens = ["."]
             eos_token_ids = [tokenizer.convert_tokens_to_ids(eos_token) for eos_token in eos_tokens]
             eos_token_probs = [probs[0, eos_token_id].item() for eos_token_id in eos_token_ids]
-            flags = [eos_token_prob > threshold_next_token for eos_token_prob in eos_token_probs]
+            flags = [eos_token_prob < threshold_next_token for eos_token_prob in eos_token_probs]
 
             if (not any(flags)):
                 vuoti = vuoti + 1
                 detected += [speaker_1_segments]
 
-        score = (4 * (vuoti / len(patient_segments)))
+        score = round(4 * (vuoti / len(patient_segments)))
 
         return score, dict_of(detected)
 
@@ -606,19 +608,18 @@ class Rumination(Strategy):
 class Tangentiality(Strategy):
         def __init__(self) -> None:
             thresholds = dict_of(similarity_threshold=0.3)
-            print(thresholds, type(thresholds))
             super().__init__(tangentiality_schema, {}, thresholds)
 
         def _execute_impl(self, segments: list, speaker_1: str, speaker_2: str) -> tuple[int, dict]:
             #Riorganizza il corpus in una lista di coppie (domanda clinico, risposte paziente)
-            threshold =  self.thresholds.values()
+            threshold =  self.thresholds['similarity_threshold']
             speech = [(curr_speaker, [segment for segment in group]) 
                              for curr_speaker, group in groupby(segments, key=lambda x: x["speaker"]) ]
             question_answers = zip([segments[-1] for speaker, segments in speech if speaker == speaker_1], 
                                        [segments for speaker, segments in speech if speaker == speaker_2])
 
             #Inizializza contatori
-            model = SentenceTransformer('efederici/sentence-BERTino')
+            model = SentenceTransformer('efederici/sentence-BERTino', tokenizer_kwargs={ "clean_up_tokenization_spaces" : True})
             lst = list(question_answers)
             tangent_dict = []
 
