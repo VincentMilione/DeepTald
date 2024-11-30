@@ -35,7 +35,7 @@ slowed_thinking_schema = {
                 'keysrules': {
                     'allowed': ['min_value_response_time', 'max_value_response_time']
                 },
-                'valuesrules': {'type': 'integer', 'min': 0},
+                'valuesrules': {'type': 'float', 'min': 0},
                 'required': True,
                 'check_with': lambda field, value, error: value['min_value_response_time'] < value['max_value_response_time'] 
                 or error(field, 'Threshold min_value_response_time must be less than max_value_response_time')

@@ -1,11 +1,11 @@
 {
     "logorrhea" : {
         "weights" : {
-            "interruptions_weight": 0.4,
-            "response_length_weight": 0.6
+            "interruptions_weight": 0.1,
+            "response_length_weight": 0.9
         },
         "thresholds" : {
-            "min_value_avg_response_length": 0,
+            "min_value_avg_response_length": 20,
             "max_value_avg_response_length": 80
         }
     },
@@ -19,12 +19,12 @@
     },
     "slowed_thinking" : {
         "weights" : {
-            "pause_time_weight" : 0.5,
-            "response_time_weight" : 0.5 
+            "pause_time_weight" : 0.3,
+            "response_time_weight" : 0.7
         },
         "thresholds" : {
-            "min_value_response_time" : 0,
-            "max_value_response_time" : 2 
+            "min_value_response_time" : 1,
+            "max_value_response_time" : 5 
         }
     },
     "pressure_to_speech" : {
@@ -32,8 +32,8 @@
 
         },
         "thresholds" : {
-            "min_num_per_min" : 80,
-            "max_num_per_min" : 150 
+            "min_num_per_min" : 90,
+            "max_num_per_min" : 200
         }
     }
 }
