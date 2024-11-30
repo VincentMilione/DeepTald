@@ -92,11 +92,16 @@ def start_transcription(file_name):
     path_to_recording = join(env['RECORDINGS_FOLDER'], file_name)
     path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{Path(file_name).stem}.json')
 
+
     if not exists(path_to_recording): return make_response(jsonify({'message' : 'Registrazione non è stata caricata'}), 400)
     if exists(path_to_transcription): return make_response(jsonify({'message' : 'La trascrizione è stata già creata'}), 400)
     
     # Esegui la trascrizione dell'audio con il nome del file fornito
-    segments = transcribe_audio(path_to_recording)
+    data = request.get_json()
+    pipeline = data.get('pipeline') if data else None
+    if (not pipeline) or pipeline == "whisper_ad_hoc": segments = transcribe_audio(path_to_recording)
+    elif pipeline == "whisper_pyannote": pass
+    #se pipeline "whisper_ad_hoc" o per default esegue la pipeline di sara
     with open(path_to_transcription, "w") as transcription_file: dump(segments, transcription_file)
 
     # Restituisci il risultato della trascrizione al frontend
