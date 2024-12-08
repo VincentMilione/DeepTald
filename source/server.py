@@ -1,5 +1,7 @@
+import re
 from flask import Flask, make_response, request, jsonify, render_template 
 from copy import deepcopy
+from flask_cors import CORS
 from inflection import underscore
 from transcriber.audio_transcript import transcribe_audio
 from scale_items import Strategy
@@ -9,6 +11,7 @@ from dotenv import dotenv_values
 from json import loads, load, dump
 
 app = Flask(__name__, template_folder="../templates")
+CORS(app)
 
 env = dotenv_values()
 strategies = {}
@@ -19,7 +22,7 @@ strategies = {}
 def initialize(): 
     strategies_schemas = {}
     for name, instance in strategies.items():
-        dict_obj:dict = instance.__dict__
+        dict_obj:dict = {key : value for key, value in instance.__dict__.items()}
         dict_obj.pop('schema')
 
         strategies_schemas[name] = dict_obj
@@ -32,13 +35,22 @@ def modify_threshold(item):
    
     try:
         strategy:Strategy = strategies[item]
-        thresholds = request.json["thresholds"].values()
-        weights = request.json["weights"].values()
+        json = request.get_json()
+        thresholds = json[item]["thresholds"]
+        weights = json[item]["weights"]
 
         strategy.setValues(weights, thresholds)
-        with open(env["METRICS_THRESHOLDS"], "w") as file: dump(thresholds, file, indent=5)
+        with open(env["METRICS_THRESHOLDS"], "r") as file: schema = load(file)
+        
+        schema[item]["thresholds"] = thresholds
+        schema[item]["weights"] = weights
+
+        with open(env["METRICS_THRESHOLDS"], "w") as file: dump(schema, file, indent=5)
     except ValueError as e:
-        return make_response(jsonify({'message' : 'Pesi o soglie passati non sono corretti'}), 400)
+        error_message = e.args[0]
+        match = re.search(r"'(weights|thresholds)': \['(.*?)'\]", error_message)
+        specific_message = match.group(2)  if match else "thresholds or weights have not been set correctly!"
+        return make_response(jsonify({'message' : specific_message}), 400)
     except KeyError as key:
         return make_response(jsonify({'message' : 'strategia non è modificabile'}), 400)
     return jsonify({'message' : f"threshold e pesi per {item} sono stati modificati"})
@@ -74,7 +86,7 @@ def modify_thresholds():
 @app.route("/api/recording", methods=["PUT"])
 def upload_file():
     # Verifica se il file è stato effettivamente caricato
-    if (file := request.files.get('file_name')) : return make_response(jsonify({'message' : 'Nessun file audio caricato'}), 400)
+    if not (file := request.files.get('audio_file')) : return make_response(jsonify({'message' : 'Nessun file audio caricato'}), 400)
     if (filename := file.filename) == '': return make_response(jsonify({'message' : 'Nessun file selezionato'}), 400)
     
     # Salva il file audio
@@ -83,14 +95,14 @@ def upload_file():
 
 ############################ TRANSCRIPTIONS ENDPOINTS ############################
 
-@app.route("/api/transcription/<file_name>", methods=["POST"])
-def start_transcription(file_name):
+@app.route("/api/transcription/<filename>", methods=["POST"])
+def start_transcription(filename):
     # Verifica se il parametro 'file_name' è presente nella richiesta
-    if file_name is None: return make_response(jsonify({'message' : 'Nome del file audio mancante'}), 400)
+    if filename is None: return make_response(jsonify({'message' : 'Nome del file audio mancante'}), 400)
     
     # Recupera il file audio e avvia trascrizione
-    path_to_recording = join(env['RECORDINGS_FOLDER'], file_name)
-    path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{Path(file_name).stem}.json')
+    path_to_recording = join(env['RECORDINGS_FOLDER'], f'{Path(filename).stem}.wav')
+    path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{Path(filename).stem}.json')
 
 
     if not exists(path_to_recording): return make_response(jsonify({'message' : 'Registrazione non è stata caricata'}), 400)
@@ -129,9 +141,9 @@ def compute_scale_item(name, strategy):
     message, transcription = loads(response.data).values()
     
     strategy:Strategy = strategies.get(strategy) 
-    result = strategy.execute(transcription, "CLINICIAN", "PATIENT")  
+    score, byproduct = strategy.execute(transcription, "CLINICIAN", "PATIENT")  
 
-    return jsonify({'results' : result, 'message' : 'Computazione Terminata'})
+    return jsonify({'score' : score, 'byproduct': byproduct, 'message' : 'Computazione Terminata'})
 
 ############################ TRANSCRIPTIONS ENDPOINTS ############################
 
@@ -139,7 +151,8 @@ def compute_scale_item(name, strategy):
 def generate_report(name, strategy):
     if (response := compute_scale_item(name, strategy)).status_code != 200: return response
     
-    score, byproducts = loads(response.data)['results']
+    data = loads(response.data)
+    score, byproducts = data['score'], data['byproduct'] 
     path_to_file = Path(join(env["REPORT_TEMPLATES"], f'{strategy}.html')).as_posix()
 
     return render_template(path_to_file, score=score, **byproducts)
