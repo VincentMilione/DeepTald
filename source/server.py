@@ -4,6 +4,7 @@ from copy import deepcopy
 from flask_cors import CORS
 from inflection import underscore
 from transcriber.audio_transcript import transcribe_audio
+from transcriber.audio_transcript_ad_hoc_whisper import diarize_and_transcribe
 from scale_items import Strategy
 from os.path import join, exists
 from pathlib import Path
@@ -111,8 +112,8 @@ def start_transcription(filename):
     # Esegui la trascrizione dell'audio con il nome del file fornito
     data = request.get_json()
     pipeline = data.get('pipeline') if data else None
-    if (not pipeline) or pipeline == "whisper_ad_hoc": segments = transcribe_audio(path_to_recording)
-    elif pipeline == "whisper_pyannote": pass
+    if (not pipeline) or pipeline == "whisper_ad_hoc": segments = diarize_and_transcribe(path_to_recording)
+    elif pipeline == "whisper_pyannote":  segments = transcribe_audio(path_to_recording)
     #se pipeline "whisper_ad_hoc" o per default esegue la pipeline di sara
     with open(path_to_transcription, "w") as transcription_file: dump(segments, transcription_file)
 
