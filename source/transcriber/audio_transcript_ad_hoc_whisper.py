@@ -17,7 +17,6 @@ model_name = model_size
 # Carica il modello di trascrizione 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-
 def pad_audio(audio_input, target_length):
     # Pad audio with zeros if it is too short
     padding_size = target_length - audio_input.size(-1)
