@@ -1,4 +1,7 @@
 import re
+import matplotlib.pyplot as plt
+import base64
+from io import BytesIO
 from flask import Flask, make_response, request, jsonify, render_template 
 from copy import deepcopy
 from flask_cors import CORS
@@ -17,6 +20,36 @@ CORS(app)
 env = dotenv_values()
 strategies = {}
 
+################################ UTILITIES ###################################
+
+def generate_hbar_plot(plot_data:dict):
+    # Valori da visualizzare nel grafico
+    if not "labels" in plot_data: raise Exception("labels not specified")
+    if not "values" in plot_data: raise Exception("values not specified")
+    if not "colors" in plot_data: raise Exception("colors not specified")
+
+    labels, values, colors = plot_data['labels'], plot_data['values'], plot_data['colors']
+    if not(len(labels) == len(values) == len(colors)): raise Exception("malformed plot") 
+    
+    xlabel, title = plot_data.get("xlabel", ""), plot_data.get("title", "")
+    # Create the plot
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.barh(labels, values, color=colors)
+    ax.set_xlabel(xlabel)
+    ax.set_title(title)
+    fig.tight_layout()
+
+    # Save the figure to a BytesIO object as a PNG
+    buffer = BytesIO()
+    fig.savefig(buffer, format="png", bbox_inches="tight")
+    plt.close(fig)  # Close the figure to free resources
+
+    # Encode the PNG image to base64
+    buffer.seek(0)
+    base64_image = base64.b64encode(buffer.read()).decode("utf-8")
+    buffer.close()
+
+    return base64_image
 ############################ THRESHOLDS ENDPOINTS ############################
 
 @app.route("/api/thresholds", methods = ["GET"])
@@ -99,26 +132,34 @@ def upload_file():
 @app.route("/api/transcription/<filename>", methods=["POST"])
 def start_transcription(filename):
     # Verifica se il parametro 'file_name' è presente nella richiesta
-    if filename is None: return make_response(jsonify({'message' : 'Nome del file audio mancante'}), 400)
-    
-    # Recupera il file audio e avvia trascrizione
-    path_to_recording = join(env['RECORDINGS_FOLDER'], f'{Path(filename).stem}.wav')
-    path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{Path(filename).stem}.json')
-
-
-    if not exists(path_to_recording): return make_response(jsonify({'message' : 'Registrazione non è stata caricata'}), 400)
-    if exists(path_to_transcription): return make_response(jsonify({'message' : 'La trascrizione è stata già creata'}), 400)
-    
-    # Esegui la trascrizione dell'audio con il nome del file fornito
-    data = request.get_json()
-    pipeline = data.get('pipeline') if data else None
-    if (not pipeline) or pipeline == "whisper_ad_hoc": segments = sara_pipeline(path_to_recording)
-    elif pipeline == "whisper_pyannote":  segments = vincent_pipeline(path_to_recording)
-    #se pipeline "whisper_ad_hoc" o per default esegue la pipeline di sara
-    with open(path_to_transcription, "w") as transcription_file: dump(segments, transcription_file)
+    with open("data/transcriptions/DeFilippisTagliato_WNoise_Test.json", "r") as fp: segments = load(fp)
 
     # Restituisci il risultato della trascrizione al frontend
     return jsonify({'transcription': segments, 'message' : "Trascrizione completata"})
+
+#@app.route("/api/transcription/<filename>", methods=["POST"])
+#def start_transcription(filename):
+#    # Verifica se il parametro 'file_name' è presente nella richiesta
+#    if filename is None: return make_response(jsonify({'message' : 'Nome del file audio mancante'}), 400)
+#    
+#    # Recupera il file audio e avvia trascrizione
+#    path_to_recording = join(env['RECORDINGS_FOLDER'], f'{Path(filename).stem}.wav')
+#    path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{Path(filename).stem}.json')
+#
+#
+#    if not exists(path_to_recording): return make_response(jsonify({'message' : 'Registrazione non è stata caricata'}), 400)
+#    if exists(path_to_transcription): return make_response(jsonify({'message' : 'La trascrizione è stata già creata'}), 400)
+#    
+#    # Esegui la trascrizione dell'audio con il nome del file fornito
+#    data = request.get_json()
+#    pipeline = data.get('pipeline') if data else None
+#    if (not pipeline) or pipeline == "whisper_ad_hoc": segments = sara_pipeline(path_to_recording)
+#    elif pipeline == "whisper_pyannote":  segments = vincent_pipeline(path_to_recording)
+#    #se pipeline "whisper_ad_hoc" o per default esegue la pipeline di sara
+#    with open(path_to_transcription, "w") as transcription_file: dump(segments, transcription_file)
+#
+#    # Restituisci il risultato della trascrizione al frontend
+#    return jsonify({'transcription': segments, 'message' : "Trascrizione completata"})
 
 @app.route("/api/transcription/<name>", methods=["GET"])
 def get_transcription(name):
@@ -142,7 +183,7 @@ def compute_scale_item(name, strategy):
     message, transcription = loads(response.data).values()
     
     strategy:Strategy = strategies.get(strategy) 
-    score, byproduct = strategy.execute(transcription, "CLINICIAN", "PATIENT")  
+    score, byproduct = strategy.execute(transcription, "CLINICIAN", "PATIENT")
 
     return jsonify({'score' : score, 'byproduct': byproduct, 'message' : 'Computazione Terminata'})
 
@@ -155,6 +196,8 @@ def generate_report(name, strategy):
     data = loads(response.data)
     score, byproducts = data['score'], data['byproduct'] 
     path_to_file = Path(join(env["REPORT_TEMPLATES"], f'{strategy}.html')).as_posix()
+
+    if "plot" in byproducts: return render_template(path_to_file, plot_64=generate_hbar_plot(byproducts['plot']), score=score, **byproducts)
 
     return render_template(path_to_file, score=score, **byproducts)
 

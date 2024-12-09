@@ -8,8 +8,17 @@ from sklearn.metrics.pairwise import cosine_similarity
 from abc import ABC, abstractmethod
 from cerberus import Validator
 from sorcery import dict_of
+from phonemizer import phonemize
 from torch.nn import functional as F
 from schemas import *
+from transformers import AutoTokenizer, AutoModelForSequenceClassification
+from torch.cuda import empty_cache
+from gc import collect
+from nltk.corpus import stopwords
+from nltk.stem import PorterStemmer
+
+import math
+import re
 import utils
 
 class Strategy(ABC):
@@ -178,12 +187,19 @@ class Logorrhea(Strategy):
         n_words_doctor = sum(word["speaker"] == speaker_1 for segment in segments for word in segment["words"])
         n_words_patient = sum(word["speaker"] == speaker_2 for segment in segments for word in segment["words"])
         word_count = {speaker_1 : n_words_doctor, speaker_2 : n_words_patient}
+        plot = {
+            "values" : [speaking_time_doctor +  speaking_time_patient, speaking_time_patient, speaking_time_doctor],
+            "labels" : ['Duration', 'Speaking Time (Patient)', 'Speaking Time (Doctor)'],
+            "colors" : ['blue', 'green', 'orange'],
+            "xlabel" : 'Time (in sec)',
+            "title" : 'Interview time (in sec)'
+        }
 
         intermediate_score = final_score * 4
         score = 4 if intermediate_score > 4 else 0 \
                   if intermediate_score < 0 else round(intermediate_score)
 
-        return score, dict_of(question_count, interruption_count, avg_response_length, speaking_time_patient, speaking_time_doctor, word_count)
+        return score, dict_of(question_count, interruption_count, avg_response_length, speaking_time_patient, speaking_time_doctor, word_count, plot)
 
 class SlowedThinking(Strategy):
     '''
@@ -259,13 +275,20 @@ class SlowedThinking(Strategy):
         normmalized_score_pause = pause_between_words / speaking_time_patient
         normalized_time_response = (average_response_time - min_value_response_time) / (max_value_response_time - min_value_response_time)
         normalized_time_response = 0 if normalized_time_response < 0 else 1 if normalized_time_response > 1 else normalized_time_response
-
+        plot = {
+            "values" : [speaking_time_doctor +  speaking_time_patient, speaking_time_patient, speaking_time_doctor],
+            "labels" : ['Duration', 'Speaking Time (Patient)', 'Speaking Time (Doctor)'],
+            "colors" : ['blue', 'green', 'orange'],
+            "xlabel" : 'Time (in sec)',
+            "title" : 'Interview time (in sec)'
+        }
+        
         final_score = (pause_time_weight * normmalized_score_pause) + (response_time_weight * normalized_time_response)
         intermediate_score = final_score * 4
         score = 4 if intermediate_score > 4 else 0 \
                   if intermediate_score < 0 else round(intermediate_score)
 
-        return score, dict_of(question_count, pause_between_words, average_response_time, speaking_time_patient, speaking_time_doctor, word_count)
+        return score, dict_of(question_count, pause_between_words, average_response_time, speaking_time_patient, speaking_time_doctor, word_count, plot)
 
 class LossOfThought(Strategy):
     '''
@@ -660,3 +683,420 @@ class Tangentiality(Strategy):
             score = int(digitize(average_norm_tan, bins))
 
             return score, dict_of(tangent_dict)
+        
+class Blocking(Strategy):
+    def __init__(self, pause = 2.0) -> None:
+            thresholds = dict_of(pause)
+            super().__init__(blocking_schema, {}, thresholds)
+
+    def _execute_impl(self, segments, speaker_1, speaker_2):
+        speaker_map = {
+    "PATIENT": "SPEAKER 2",
+    "CLINICIAN": "SPEAKER 1"
+	}
+	
+        corpus = [
+        [f"{speaker_map[entry['speaker']]}: {entry['text'].strip()}", str(entry["start"]), str(entry["end"])]
+        for entry in segments
+    ]
+        count_blocking = 0 
+        count_answer = 0
+        corpus_cleaned = [sentence[0].replace("SPEAKER 1: ", "").replace("SPEAKER 2: ", "").strip() for sentence in corpus]
+        sentences_semantic = []
+        i=0
+        try:
+            tokenizer = AutoTokenizer.from_pretrained("iproskurina/tda-itabert-ita-cola")
+            model = AutoModelForSequenceClassification.from_pretrained("iproskurina/tda-itabert-ita-cola")
+        
+            #calcolo valore semantico
+            for sentence in corpus_cleaned:
+                inputs = tokenizer(sentence, return_tensors="pt", padding=True, truncation=True)
+                outputs = model(**inputs)
+                predictions = outputs.logits.argmax(dim=-1)
+                sentences_semantic.append(str(predictions.item()))
+                corpus[i].append(str(predictions.item()))
+                i=i+1
+            
+        finally:
+            del tokenizer
+            del model
+            empty_cache()
+            collect()
+            
+        #calcolo pausa lunga
+        pause = self.thresholds['pause']
+        end = 0
+        i = 0
+        patientSpoke = False
+        for sentence in corpus:
+            if(sentence[0].startswith("SPEAKER 1:")):
+                if((float(sentence[1]) > float(end+pause)) and patientSpoke and corpus[i-1][3]=='0'):
+                    print("Long pause detected from: ", end, " to: ", sentence[1], "for sentence: ", sentence[0])
+                    count_blocking = count_blocking + 1
+            else:
+                count_answer = count_answer + 1
+                patientSpoke = True
+                end = float(sentence[2])
+            i = i + 1
+        
+        def finalScore(counter_answer):
+
+            if (counter_answer - 1)==0:
+
+                return 'La conversazione è troppo breve per essere valutata'
+
+            else:
+                score_bloking = count_blocking/counter_answer
+                normalized_score_bloking = score_bloking * 4
+                print(normalized_score_bloking)
+                
+                if normalized_score_bloking > 4:
+                    normalized_score_bloking = math.floor(normalized_score_bloking)
+                    return normalized_score_bloking
+                else:
+                    if normalized_score_bloking - math.floor(normalized_score_bloking) >= 0.5:
+                        final_score_bloking_approximate = math.ceil(normalized_score_bloking)  
+                    else:
+                        final_score_bloking_approximate = round(normalized_score_bloking)
+
+                return final_score_bloking_approximate 
+
+        score_bloking = finalScore(count_answer)
+        return score_bloking, {}
+    
+class Derailment(Strategy):
+    def __init__(self):
+        thresholds = dict_of(similarity_threshold=0.3)
+        super().__init__(derailment_schema, {}, thresholds)
+    
+    def _execute_impl(self, segments, speaker_1, speaker_2):
+        speaker_map = {
+    "PATIENT": "SPEAKER 2",
+    "CLINICIAN": "SPEAKER 1"
+    }
+
+        corpus = [
+        f"{speaker_map[entry['speaker']]}: {entry['text'].strip()}"
+        for entry in segments
+    ]
+
+        subsets = []
+        current_subset = []
+        counter_answer = 0
+
+        #crea dei subset inerenti a domande + risposta del paziente. Ad ogni domanda del medico se ne crea uno nuovo
+        #esempio risultato finale: subset=[ [domanda1, risposta1, ..., rispostaN], [domanda2, risposta1, ..., rispostaN], ... , [domandaN, risposta1, ... rispostaN]]
+        for idx, sentence in enumerate(corpus):
+            if sentence.startswith("SPEAKER 1"):
+                current_subset = []
+                current_subset.append({"idx": idx, "sentence": sentence})
+                subsets.append(current_subset)
+
+            else:
+                counter_answer = counter_answer + 1
+                current_subset.append({"idx": idx, "sentence": sentence})
+
+        #corpus_cleaned = [sentence.replace("SPEAKER 1: ", "CLINICIAN: ").replace("SPEAKER 2: ", "PATIENT: ").strip() for sentence in corpus]
+        #corpus_cleaned = [sentence.replace("SPEAKER 1: ", "").replace("SPEAKER 2: ", "").strip() for sentence in corpus]
+        corpus_cleaned = []
+        for sentence in corpus:
+            corpus_cleaned += [self.clean(sentence)]
+        #print(corpus_cleaned)
+
+        model = SentenceTransformer('efederici/sentence-BERTino')
+        sentence_embeddings = model.encode(corpus_cleaned)
+
+        # imposto una soglia per la similarità
+        threshold = self.thresholds['similarity_threshold']
+
+        # inizializzazione delle variabili per il conteggio degli argomenti
+        counter_perseverance = 0
+        counter_derailment = 0
+        topics_dict = {}
+        score_perseverance = 0
+        
+        # ricerca delle coppie di frasi simili
+        for subset in subsets:
+            for i in range(len(subset) - 1):
+                if(i == 0):
+                    print("Nuova domanda dal medico avente topic: ", subset[i]["sentence"])
+                    new_topic = subset[i]["sentence"]
+                    #mappa dove la chiave è la frase, il value è una lista contenente (al momento) solo la frase stessa
+                    topics_dict[new_topic] = [subset[i]["sentence"]]
+                idx = subset[i]["idx"]
+                idx1 = subset[i + 1]["idx"]
+                
+
+                # confronto la frase corrente con la successiva
+                similarity = cosine_similarity([sentence_embeddings[idx]], [sentence_embeddings[idx1]])[0][0]
+                print('1*:',subset[i]["sentence"] + '\n2*: ' + subset[i+1]["sentence"], '\n\tSimil: ', similarity)
+
+                #prendo l'ultimo topic dalla mappa
+                last_topic = list(topics_dict.keys())[-1]
+
+                #confronto la frase successiva con l'ultimo topic
+                similarity_1 = cosine_similarity([sentence_embeddings[idx1]], model.encode([last_topic]))[0][0]
+
+                print('FRASE*:',subset[i+1]["sentence"],'\nTOPIC*:',last_topic,'\n\tSimil*: ',similarity_1)
+                print('\n\n')
+
+                # se la similarità supera la soglia sia tra le due frasi che tra la frase successiva e il topic, 
+                # aggiungo la frase successiva alla lista del topic corrispondente
+                if similarity >= threshold and similarity_1 >= threshold:
+                    topics_dict[last_topic].append(subset[i+1]["sentence"])
+
+                else:
+                    # se la similarità è inferiore alla soglia, cerco prima se la frase corrente appartiene ad un topic esistente
+                    print('Similarità non sufficiente')
+                    print('Ricerca nei topic...')
+                    #ricerca per tutte le chiavi la similarity
+                    keys_list = list(topics_dict.keys())
+                    for key in keys_list:
+                        similarity = cosine_similarity([sentence_embeddings[idx1]], model.encode([key]))[0][0]
+                        print('Topic: ', key, "\n\tSimilarity:",similarity)
+
+                        # se la frase successiva appartiene ad un topic esistente, la aggiungo alla lista del topic 
+                        # ed incremento il counter per indicare che c'è stata perseveranza (ritorno ad un argomento trattato in precedenza)
+                        # se la trovo fermo il ciclo
+                        if similarity >= threshold:
+                            print("Perseveranza per", subset[i+1]["sentence"], "\nRitorno al topic:", key)
+                            topics_dict[key].append(subset[i+1]["sentence"] + ' ->  +1')
+                            counter_perseverance = counter_perseverance + 1
+                            print('counter perseverance: ',counter_perseverance, "\n\n")
+                            break
+                        
+                        # se la frase successiva non appartiene ad alcun topic esistente, creo un nuovo topic con la frase come chiave
+                        else:
+                            #sono arrivata alla fine delle chiavi
+                            if key == keys_list[-1]:
+                                #nuovo topic perchè mi sono discostato solo dall'ultimo topic e creo un nuovo topic
+                                if(similarity_1 < threshold):
+                                    counter_derailment = counter_derailment+1
+                                    print("Deragliamento per:\t", subset[i+1]["sentence"], "\nderagliamento: ", counter_derailment)
+                                new_topic = subset[i+1]["sentence"]
+                                topics_dict[new_topic] = [subset[i+1]["sentence"]]
+                                print("New topic: ", subset[i+1]["sentence"], "\n\n")
+                                break   
+                        
+
+        print('Il numero totale di domande fatte è:', len(subsets))
+        print("Il numero di volte che si è ritornati all'argomento precedente durante la conversazione è:", counter_perseverance)
+        print("Il numero di volte che si è deragliati è:", counter_derailment)
+
+        def finalScore(counter_answer):
+
+            if (counter_answer - 1)==0:
+
+                return 'La conversazione è troppo breve per essere valutata'
+            
+            else:
+                score_derailment = (counter_derailment)/(counter_answer)
+                score_perseverance = (counter_perseverance) / (counter_answer)
+                normalized_score_perserverance = score_perseverance * 4
+                normalized_score_derailment = score_derailment * 4
+                print(normalized_score_perserverance)
+                print(normalized_score_derailment)
+
+                if normalized_score_perserverance > 4:
+                    normalized_score_perserverance = math.floor(normalized_score_perserverance)
+                    final_score_perseverance_approximate = 4
+                else:
+                    if normalized_score_perserverance - math.floor(normalized_score_perserverance) >= 0.5:
+                        final_score_perseverance_approximate = math.ceil(normalized_score_perserverance)  
+                    else:
+                        final_score_perseverance_approximate = round(normalized_score_perserverance)
+                
+                if normalized_score_derailment > 4:
+                    normalized_score_derailment = math.floor(normalized_score_derailment)
+                    final_score_derailment_approximate = 4
+                else:
+                    if normalized_score_derailment - math.floor(normalized_score_derailment) >= 0.5:
+                        final_score_derailment_approximate = math.ceil(normalized_score_derailment)  
+                    else:
+                        final_score_derailment_approximate = round(normalized_score_derailment)
+
+                return final_score_perseverance_approximate,final_score_derailment_approximate 
+
+        score_perseverance, score_derailment = finalScore(counter_answer)
+
+
+        print('Score perseverance: ', score_perseverance)
+        print('Score derailment: ', score_derailment)
+
+        return score_derailment, dict_of(counter_answer, topics_dict, counter_derailment)
+
+    def clean(self, sentence):
+        stemmer = PorterStemmer()
+        sentence_cleaned = sentence.replace("SPEAKER 1: ", "").replace("SPEAKER 2: ", "").strip()
+        cleaned_sentence =''
+        # Rimuovi punteggiatura e numeri
+        sentence = re.sub(r'[^\w\s]', '', sentence_cleaned)
+        sentence = re.sub(r'\d+', '', sentence_cleaned)
+        # Converti a minuscolo
+        sentence = sentence.lower()
+        # Rimozione stopwords
+        stop_words = set(stopwords.words('italian'))
+        words = sentence_cleaned.split()
+        words = [word for word in words if word not in stop_words]
+        # Stemming
+        sentence = cleaned_sentence.join(' ').join(words)
+        return sentence
+    
+class Clanging(Strategy):
+    def __init__(self, low_treshold=0.045, high_treshold=0.3):
+        thresholds = dict_of(low_treshold, high_treshold)
+        super().__init__(clanging_schema, {}, thresholds)
+    
+    def _execute_impl(self, segments, speaker_1, speaker_2):
+        speaker_map = {
+        "PATIENT": "SPEAKER 2",
+        "CLINICIAN": "SPEAKER 1"
+        }
+        counter_answer = 0
+        counter_clanging = 0
+ 
+        corpus = [
+            f"{speaker_map[entry['speaker']]}: {entry['text'].strip()}"
+            for entry in segments
+        ]
+        for sentence in corpus:
+            value_clanging, value_question = self.calculateClanging(sentence[0])
+            counter_clanging = counter_clanging + value_clanging
+            counter_answer = counter_answer + value_question
+
+            def finalScore(counter_answer):
+
+                if (counter_answer - 1)==0:
+
+                    return 'La conversazione è troppo breve per essere valutata'
+
+                else:
+                    print("counter_clanging: ", counter_clanging, "counter answer: ", counter_answer)
+                    score_clanging = (counter_clanging)/(counter_answer)
+                    normalized_score_clanging = score_clanging * 4
+                    print('normalized score clanging', normalized_score_clanging)
+                    
+                    if normalized_score_clanging > 4:
+                        normalized_score_clanging = math.floor(normalized_score_clanging)
+                        final_score_clanging_approximate = 4
+                    else:
+                        if normalized_score_clanging - math.floor(normalized_score_clanging) >= 0.5:
+                            final_score_clanging_approximate = math.ceil(normalized_score_clanging)  
+                        else:
+                            final_score_clanging_approximate = round(normalized_score_clanging)
+
+                    return final_score_clanging_approximate 
+
+        score_clanging = finalScore(counter_answer)
+        return score_clanging, {}
+    
+    def calculateClanging (self, sentence):
+
+        low_treshold = self.thresholds['low_treshold']
+        high_treshold = self.thresholds['high_treshold']
+        print("Sentence: ",sentence)
+        if(sentence.startswith("SPEAKER 1:")):
+            return 0,0
+        
+        cleaned_sentence = self.clean(sentence)
+        print("Cleaned dentence: ",cleaned_sentence)
+
+        phonema_sentence = self.phonemizer(cleaned_sentence)
+        print("Phonema sentence: ",phonema_sentence)
+
+        densita = self.count_density(phonema_sentence,cleaned_sentence)
+        print("Density: ",densita)
+        
+        semantic_value = 1
+        if(densita != 0):
+            semantic_value = self.semantic(sentence)
+            print("Semantic value: ", semantic_value)
+
+        final_score = self.punteggio_finale(float(densita),int(semantic_value))
+        print("Final score: ", final_score, "\n")
+        
+        #print(sentence,'\n',cleaned_sentence, '\n',phonema_sentence,'\n',semantic_value,'\n',densita,'\n',final_score,'\n')
+        if (final_score>high_treshold):
+            return 1.5, 1.5
+        elif (final_score>low_treshold):
+            return 1, 1
+        else:
+            return 0, 1
+        
+    #Step 1 pulizia frase
+    def clean(self, sentence):
+        sentence_cleaned = sentence.replace("SPEAKER 1: ", "").replace("SPEAKER 2: ", "").strip()
+        cleaned_sentence =''
+        # Rimuovi punteggiatura e numeri
+        sentence = re.sub(r'[^\w\s]', '', sentence_cleaned)
+        sentence = re.sub(r'\d+', '', sentence)
+        # Converti a minuscolo
+        sentence = sentence.lower()
+        # Rimozione stopwords
+        stop_words = set(stopwords.words('italian'))
+        words = sentence.split()
+        words = [word for word in words if word not in stop_words]
+        sentence = cleaned_sentence.join(' ').join(words)
+        return sentence
+
+    #Step 2 phonemi
+    def phonemizer(self, cleaned_sentence):
+        phonemes = phonemize(cleaned_sentence, language='it')
+        phonema_sentence = phonemes.strip()
+        return phonema_sentence
+
+    #Step 3 valore semantico
+    def semantic(self, sentence):
+        try:
+            tokenizer = AutoTokenizer.from_pretrained("iproskurina/tda-itabert-ita-cola")
+            model = AutoModelForSequenceClassification.from_pretrained("iproskurina/tda-itabert-ita-cola")
+            inputs = tokenizer(sentence, return_tensors="pt", padding=True, truncation=True)
+            outputs = model(**inputs)
+            predictions = outputs.logits.argmax(dim=-1)
+            value=str(predictions.item())
+            return value
+        finally:
+            del tokenizer
+            del model
+            empty_cache()
+            collect()
+    #Step 4 conta densita ripetizioni
+    def count_density(self, sentence,cleaned_sentence):
+        trigrams = self.count_trigram_repetitions(sentence)
+        somma = sum(trigrams.values())
+        densita = somma/len(cleaned_sentence)
+        return densita
+
+    # Step 4.1 conta ripetizioni di 3 phonemi
+    def count_trigram_repetitions(self, sentence):
+        # Normalize the sentence by converting it to lowercase
+        sentence = sentence.lower()
+
+        # Dictionary to store the count of each trigram
+        trigram_counts = {}
+
+        # Iterate through the sentence and extract trigrams
+        for i in range(len(sentence) - 2):
+            # Extract a group of 3 letters (trigram)
+            trigram = sentence[i:i+3]
+
+            # Ignore non-alphabetic trigrams (e.g., "a b", "1ab")
+            if not trigram.isalpha():
+                continue
+
+            # Count the trigram in the dictionary
+            if trigram in trigram_counts:
+                trigram_counts[trigram] += 1
+            else:
+                trigram_counts[trigram] = 1
+        frequent_trigrams = {trigram: count for trigram, count in trigram_counts.items() if count > 2}
+        if not frequent_trigrams: frequent_trigrams = {'': 0}
+        return frequent_trigrams
+
+    #Step 5 calcolo punteggio finale
+    def punteggio_finale(self, punteggio_fonetico, punteggio_semantico):
+        punteggio_semantico= punteggio_semantico * -1 + 1
+        punteggio_combinato = (0.7 * punteggio_fonetico) + (0.3 * punteggio_semantico)
+        return punteggio_combinato
+
+    

@@ -127,4 +127,41 @@ rumination_schema = {
             }
         }
 
+blocking_schema = {
+            'weights': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': []
+                },
+            },
+            'thresholds': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['pause']
+                },
+                'valuesrules': {'type': 'float','min': 0},
+                'required': True
+            }
+        }
+
+clanging_schema = {
+            'weights': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': []
+                }
+            },
+            'thresholds': {
+                'type': 'dict',
+                'keysrules': {
+                    'allowed': ['low_treshold', 'high_treshold']
+                },
+                'valuesrules': {'type': 'float', 'min': 0},
+                'required': True,
+                'check_with': lambda field, value, error: value['low_treshold'] < value['high_treshold'] 
+                or error(field, 'Threshold low_treshold must be less than high_treshold')
+            }
+        }
+
 narrow_thinking_schema = rumination_schema
+derailment_schema = tangentiality_schema
