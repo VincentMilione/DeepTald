@@ -20,4 +20,6 @@ torch-audiomentations
 torch-metrics
 torch-pitch-shift
 torchmetrics
-
+pydub
+nltk==3.9.1
+phonemizer==3.3.0
