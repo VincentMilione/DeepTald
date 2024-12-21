@@ -1,3 +1,4 @@
+from itertools import groupby
 import re
 import matplotlib.pyplot as plt
 import base64
@@ -128,38 +129,48 @@ def upload_file():
     return jsonify({'message': 'File audio caricato con successo'})
 
 ############################ TRANSCRIPTIONS ENDPOINTS ############################
+def word_level_transcript(segments):
+    words = [word for segment in segments for word in segment["words"]]
+    segments = [
+        {
+            "words" : (words :=  list(group)),
+            "start" : words[0]['start'],
+            "end" : words[-1]['end'], 
+            "text" : ''.join([word['word'] for word in words]),
+            "speaker" : curr_speaker
+        }
+        for curr_speaker, group in groupby(words, key=lambda x: x["speaker"])
+    ]
+    
+    return segments
 
 @app.route("/api/transcription/<filename>", methods=["POST"])
 def start_transcription(filename):
     # Verifica se il parametro 'file_name' è presente nella richiesta
-    with open("data/transcriptions/DeFilippisTagliato_WNoise_Test.json", "r") as fp: segments = load(fp)
+    if filename is None: return make_response(jsonify({'message' : 'Nome del file audio mancante'}), 400)
+    
+    # Recupera il file audio e avvia trascrizione
+    path_to_recording = join(env['RECORDINGS_FOLDER'], f'{Path(filename).stem}.wav')
+    path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{Path(filename).stem}.json')
+
+    if not exists(path_to_recording): return make_response(jsonify({'message' : 'Registrazione non è stata caricata'}), 400)
+    #if exists(path_to_transcription): return make_response(jsonify({'message' : 'La trascrizione è stata già creata'}), 400)
+    
+    # Esegui la trascrizione dell'audio con il nome del file fornito
+    data = request.get_json()
+    pipeline = data.get('pipeline') if data else None
+    word_level = data.get('word_level') if data else None
+    token = env['HF_TOKEN']
+
+    if (not pipeline) or pipeline == "whisper_ad_hoc": segments = sara_pipeline(path_to_recording, token)
+    elif pipeline == "whisper_pyannote":  segments = vincent_pipeline(path_to_recording, token)
+
+    #se pipeline "whisper_ad_hoc" o per default esegue la pipeline di sara
+    with open(path_to_transcription, "w") as transcription_file: dump(segments, transcription_file)
+    segments = segments if not word_level else word_level_transcript(segments)  
 
     # Restituisci il risultato della trascrizione al frontend
     return jsonify({'transcription': segments, 'message' : "Trascrizione completata"})
-
-#@app.route("/api/transcription/<filename>", methods=["POST"])
-#def start_transcription(filename):
-#    # Verifica se il parametro 'file_name' è presente nella richiesta
-#    if filename is None: return make_response(jsonify({'message' : 'Nome del file audio mancante'}), 400)
-#    
-#    # Recupera il file audio e avvia trascrizione
-#    path_to_recording = join(env['RECORDINGS_FOLDER'], f'{Path(filename).stem}.wav')
-#    path_to_transcription = join(env['TRANSCRIPTIONS_FOLDER'], f'{Path(filename).stem}.json')
-#
-#
-#    if not exists(path_to_recording): return make_response(jsonify({'message' : 'Registrazione non è stata caricata'}), 400)
-#    if exists(path_to_transcription): return make_response(jsonify({'message' : 'La trascrizione è stata già creata'}), 400)
-#    
-#    # Esegui la trascrizione dell'audio con il nome del file fornito
-#    data = request.get_json()
-#    pipeline = data.get('pipeline') if data else None
-#    if (not pipeline) or pipeline == "whisper_ad_hoc": segments = sara_pipeline(path_to_recording)
-#    elif pipeline == "whisper_pyannote":  segments = vincent_pipeline(path_to_recording)
-#    #se pipeline "whisper_ad_hoc" o per default esegue la pipeline di sara
-#    with open(path_to_transcription, "w") as transcription_file: dump(segments, transcription_file)
-#
-#    # Restituisci il risultato della trascrizione al frontend
-#    return jsonify({'transcription': segments, 'message' : "Trascrizione completata"})
 
 @app.route("/api/transcription/<name>", methods=["GET"])
 def get_transcription(name):

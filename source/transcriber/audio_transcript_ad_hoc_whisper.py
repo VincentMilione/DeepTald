@@ -31,10 +31,10 @@ def transcribe(model, audio_segment):
     return transcription
 
 # Funzione principale per la diarizzazione e trascrizione
-def diarize_and_transcribe(file_path):
+def diarize_and_transcribe(file_path, token):
     # Diarizza l'audio
     # Carica la pipeline di diarizzazione preaddestrata (richiede token Hugging Face)
-    pipeline = Pipeline.from_pretrained("pyannote/speaker-diarization-3.1", use_auth_token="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")
+    pipeline = Pipeline.from_pretrained("pyannote/speaker-diarization-3.1", use_auth_token=token)
     try:
         diarization = pipeline(file_path)
     finally:
@@ -140,10 +140,10 @@ def diarize_better(file_path):
 
     return clustering
 
-def transcribe_audio(file_path):
+def transcribe_audio(file_path, token):
     #mi restituisce un oggetto contentente: speaker, trascrizione, inizio e fine ma con speaker non affidabile
     
-    result = diarize_and_transcribe(file_path)
+    result = diarize_and_transcribe(file_path, token)
     
     #mi restituisce la classificazione
     clustering =diarize_better(file_path)

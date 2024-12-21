@@ -1,5 +1,5 @@
 from os.path import isfile
-from torch.cuda import is_available
+from torch.cuda import is_available, empty_cache
 from pathlib import Path
 from itertools import groupby
 import whisper
@@ -37,15 +37,16 @@ def _assign_speaker(diary:Annotation, segment:Segment):
   speaker = diary.crop(segment).argmax()
   return speaker if speaker is not None else _get_closest_segment(diary, segment)
 
-def transcribe_audio(path):
+def transcribe_audio(path, token):
   if not (isfile(path) and Path(path).suffix == ".wav"): raise Exception("Given path does not lead to a wav audio file!")
   device = "cuda" if is_available() else "cpu"
 
-  model = whisper.load_model(model_size, device = device)
-  pipeline = Pipeline.from_pretrained("pyannote/speaker-diarization",use_auth_token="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")
-
+  try:
+    pipeline = Pipeline.from_pretrained("pyannote/speaker-diarization",use_auth_token=token)
+    diary:Annotation = pipeline(path, num_speakers=2)
+  finally:
+     empty_cache()
   #Eseguo la pipeline per la diarization
-  diary:Annotation = pipeline(path, num_speakers=2)
   
   #Mappa gli speaker
   first_speaker = next(diary.itertracks(yield_label=True))[-1]
@@ -54,7 +55,12 @@ def transcribe_audio(path):
   diary = diary.rename_labels(label_mapping)
 
   #effettua il transcribing su tutte il file audio e combinalo con le informazioni di diarization
-  result = model.transcribe(path, word_timestamps = 'true', language = "it")
+  try:
+    model = whisper.load_model(model_size, device = device)
+    result = model.transcribe(path, word_timestamps = 'true', language = "it")
+  finally:
+     empty_cache()
+
   segments = [
     {**segment_data, 
      "speaker": _assign_speaker(diary, Segment(segment_data["start"], segment_data["end"])), 
