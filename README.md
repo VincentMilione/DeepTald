@@ -13,8 +13,6 @@ The system processes audio recordings, generates diarized transcripts, computes 
 - **Automatic TALD assessment:** Implements the computation of selected TALD scale items through linguistic and textual analysis.
 - **Configurable metrics:** Supports configurable thresholds and weights for metrics that require them.
 - **Report generation:** Generates HTML reports for individual assessment items and consolidated reports.
-- **REST API:** Provides a Flask-based API for communication with an external frontend.
-- **Testing:** Includes automated tests for the implemented assessment items.
 
 ## Project Structure
 
